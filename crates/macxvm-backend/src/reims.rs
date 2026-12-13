@@ -321,19 +321,21 @@ mod tests {
         std::fs::create_dir_all(root.join("share")).unwrap();
         std::fs::write(root.join("share/macxvm.png"), b"png").unwrap();
         let script = bin.join("reims-ctl");
-        std::os::unix::fs::symlink("/usr/bin/env", &script).unwrap();
+        std::os::unix::fs::symlink("/bin/sh", &script).unwrap();
         let ctl = ReimsCtl::at(script);
-        let output = ctl.run(&[]).unwrap();
-        assert!(
-            output.contains(&format!("REIMS_CTL_QEMU={}", qemu.display())),
-            "{output}"
-        );
-        assert!(
-            output.contains(&format!(
-                "REIMS_VGPU_WINDOW_ICON={}",
+        let output = ctl
+            .run(&[
+                "-c",
+                "printf '%s\n%s' \"$REIMS_CTL_QEMU\" \"$REIMS_VGPU_WINDOW_ICON\"",
+            ])
+            .unwrap();
+        assert_eq!(
+            output.trim(),
+            format!(
+                "{}\n{}",
+                qemu.display(),
                 root.join("share/macxvm.png").display()
-            )),
-            "{output}"
+            )
         );
     }
 }
