@@ -1,0 +1,16 @@
+[package]
+name = "macxvm-ui"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "GTK4 desktop, app-window, manager and settings windows"
+
+[dependencies]
+gtk4 = { version = "0.11", features = ["v4_8"] }
+macxvm-backend = { path = "../macxvm-backend" }
+macxvm-daemon = { path = "../macxvm-daemon" }
+macxvm-input = { path = "../macxvm-input" }
+macxvm-qmp = { path = "../macxvm-qmp" }
+macxvm-window = { path = "../macxvm-window" }
+serde_json.workspace = true

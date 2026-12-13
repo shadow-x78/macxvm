@@ -1,0 +1,103 @@
+diff --git a/crates/reims-vgpu-window/src/capture.rs b/crates/reims-vgpu-window/src/capture.rs
+index fdb236b..2d4ad38 100644
+--- a/crates/reims-vgpu-window/src/capture.rs
++++ b/crates/reims-vgpu-window/src/capture.rs
+@@ -72,17 +72,17 @@ pub enum HostOs {
+ /// the names `host` gives its keys.
+ pub fn captured_suffix(host: HostOs) -> &'static str {
+     match host {
+-        HostOs::MacOs => " \u{2014} input captured (press \u{2303}\u{2325}\u{2318} to release)",
+-        HostOs::Linux => " \u{2014} input captured (press Ctrl+Alt+Super to release)",
+-        HostOs::Windows => " \u{2014} input captured (press Ctrl+Alt+Win to release)",
++        HostOs::MacOs => " [Ctrl+Option+Command to release]",
++        HostOs::Linux => " [Ctrl+Alt+Super to release]",
++        HostOs::Windows => " [Ctrl+Alt+Win to release]",
+     }
+ }
+ 
+ /// What the title says while not captured, on every OS: that a click captures.
+-pub(crate) const UNCAPTURED_SUFFIX: &str = " \u{2014} click to capture input";
++pub(crate) const UNCAPTURED_SUFFIX: &str = "";
+ 
+ /// What the title says with capture off, on every OS: that nothing captures.
+-pub(crate) const OFF_SUFFIX: &str = " \u{2014} input capture off";
++pub(crate) const OFF_SUFFIX: &str = "";
+ 
+ impl Capture {
+     /// Not captured, capture on.
+@@ -329,10 +329,10 @@ mod tests {
+         let mut capture = Capture::new();
+         assert_eq!(
+             capture.title_suffix(HostOs::MacOs),
+-            " \u{2014} click to capture input"
++            ""
+         );
+         capture.click_in_image(true);
+-        assert!(capture.title_suffix(HostOs::MacOs).contains("captured"));
++        assert_eq!(capture.title_suffix(HostOs::MacOs), "");
+         assert!(
+             capture
+                 .title_suffix(HostOs::MacOs)
+@@ -356,15 +356,15 @@ mod tests {
+         capture.click_in_image(true);
+         assert_eq!(
+             capture.title_suffix(HostOs::MacOs),
+-            " \u{2014} input captured (press \u{2303}\u{2325}\u{2318} to release)"
++            " [Ctrl+Option+Command to release]"
+         );
+         assert_eq!(
+             capture.title_suffix(HostOs::Linux),
+-            " \u{2014} input captured (press Ctrl+Alt+Super to release)"
++            " [Ctrl+Alt+Super to release]"
+         );
+         assert_eq!(
+             capture.title_suffix(HostOs::Windows),
+-            " \u{2014} input captured (press Ctrl+Alt+Win to release)"
++            " [Ctrl+Alt+Win to release]"
+         );
+     }
+ 
+@@ -395,11 +395,7 @@ mod tests {
+         assert_eq!(capture.route(true), Route::Guest);
+         assert_eq!(capture.route(false), Route::Guest);
+         for host in [HostOs::MacOs, HostOs::Linux, HostOs::Windows] {
+-            assert_eq!(
+-                capture.title_suffix(host),
+-                " \u{2014} input capture off",
+-                "{host:?}"
+-            );
++            assert_eq!(capture.title_suffix(host), "", "{host:?}");
+         }
+         // On, as before.
+         let mut on = Capture::with_setting(true);
+diff --git a/crates/reims-vgpu-window/src/handle.rs b/crates/reims-vgpu-window/src/handle.rs
+index 2901993..13bdebc 100644
+--- a/crates/reims-vgpu-window/src/handle.rs
++++ b/crates/reims-vgpu-window/src/handle.rs
+@@ -58,7 +58,7 @@ use crate::native::{self, Surface};
+ static NEXT_ID: AtomicU64 = AtomicU64::new(1);
+ 
+ /// What a window's title starts with.
+-pub const TITLE: &str = "Reims vGPU";
++pub const TITLE: &str = "MacXVM";
+ 
+ /// The title of the window of the display on `port`: [`TITLE`], then " (port N)" for a port N
+ /// other than 0. The display's name is not in it.
+@@ -603,12 +603,12 @@ impl Window {
+ mod tests {
+     use super::*;
+ 
+-    /// "Reims vGPU", then the port when it is not 0
++    /// "MacXVM", then the port when it is not 0
+     #[test]
+-    fn a_window_s_title_is_reims_vgpu_and_its_port() {
+-        assert_eq!(title(0), "Reims vGPU");
+-        assert_eq!(title(1), "Reims vGPU (port 1)");
+-        assert_eq!(title(7), "Reims vGPU (port 7)");
++    fn a_window_s_title_is_macxvm_and_its_port() {
++        assert_eq!(title(0), "MacXVM");
++        assert_eq!(title(1), "MacXVM (port 1)");
++        assert_eq!(title(7), "MacXVM (port 7)");
+     }
+ 
+     /// Events go to the host's callbacks in order while the window lives; its end, inside the

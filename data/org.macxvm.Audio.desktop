@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=MacXVM
+Comment=MacXVM window
+Exec=macxvm-ui
+Icon=macxvm
+Terminal=false
+NoDisplay=true
+Categories=System;Emulator;

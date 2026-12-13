@@ -1,214 +1,113 @@
-# Command Reference
+# Commands
 
-Every command of `macxvm`, with the flags it accepts. The [README](../README.md)
-shows the short list of the commands you will actually use; this page is the
-reference.
+All commands accept `--backend PATH` to use a prebuilt backend tree instead of
+`~/.local/share/macxvm/backend/current`.
 
-Run `macxvm <command> --help` for the same information from the tool itself,
-and `macxvm` alone for the grouped list.
+## Host and backend
 
----
+| Command | Purpose |
+|---|---|
+| `macxvm doctor [--json]` | Kernel, KVM, udmabuf, map count, Vulkan/NVIDIA, kvm group, session, disk, reims-ctl, backend and build dependencies. |
+| `macxvm setup [--name mac]` | Host check → backend → VM → installer → provisioning; prints the next step. |
+| `macxvm backend build --yes [--force] [--source DIR] [--skip-qemu] [--dry-run]` | Clone, patch, build and publish the pinned backend. |
+| `macxvm backend verify` | Manifest hashes, reims-ctl doctor/gpus, QEMU device and Vulkan. |
+| `macxvm backend adopt PATH` | Write the manifest for a locally built backend and point `current` at it. |
+| `macxvm backend notices` | GPL/LGPL obligations for the pins. |
+| `macxvm devices NAME` | Active GPU, display, audio, network, USB and disk settings. |
 
-## Contents
-
-- [Machines](#machines)
-- [Boot assets](#assets)
-- [The guest](#guest)
-- [Projects](#projects)
-- [The host](#host)
-- [Exit codes](#exit-codes)
-
----
-
-<a id="machines"></a>
-## Machines
-
-| Command | What it does |
-|---------|--------------|
-| `macxvm create NAME (--base BASE \| --args-file FILE)` | register a virtual machine |
-| `macxvm list [--json]` | list the registered machines |
-| `macxvm status NAME [--json]` | show the state of a machine |
-| `macxvm start NAME [--display install\|daily\|recovery] [--vnc] [--wait] [--force]` | start the machine |
-| `macxvm stop NAME [--force] [--timeout SECONDS]` | stop the machine |
-| `macxvm open NAME [--restart]` | open the loopback VNC display without waiting for SSH |
-| `macxvm resize NAME [--cpus N] [--ram SIZE] [--disk GiB] [--force]` | resize a stopped machine; the disk only grows |
-| `macxvm autoinstall NAME --yes [--accept-license] [--timeout MINUTES]` | install macOS through Recovery and stop at the first Setup Assistant page |
-| `macxvm finish NAME [--password-stdin] [--apps] [--keep APP ...] [--seal]` | after Setup Assistant: SSH key, sudo, Dark mode, slim, display, optional seal |
-| `macxvm optimize NAME [--check] [--width N] [--height N]` | switch a stopped machine to the Bochs display |
-| `macxvm accel NAME [--check] [--apply] [--re] [--json]` | compare the machine with the devices macOS drives natively |
-| `macxvm gpu [NAME] [--status] [--json]` | report the GPU state of the host or of a machine |
-| `macxvm migrate NAME --to USER@HOST [--check\|--live] [--dest NAME]` | check or run the migration of a machine |
-| `macxvm migrate NAME --cancel` | cancel a running migration |
-| `macxvm delete NAME [--yes]` | delete a machine |
-| `macxvm clone SRC DST [--full]` | clone a machine; by default as an overlay of a sealed base |
-| `macxvm compact NAME` | shrink the disk of a stopped machine |
-| `macxvm prune [--all]` | delete the leftovers of temporary machines |
-
-### Creating a machine
-
-```bash
-macxvm create NAME --base BASE
-macxvm create NAME --args-file FILE [--assets DIR] [--nvram-template FILE]
-```
-
-`--base` and `--args-file` are the two ways to describe a machine, and they
-cannot be combined with the flags that change the hardware of the machine:
-`--cpus`, `--ram`, `--disk`, `--profile`, `--cpu`, `--gpu-backend`, `--gpu`,
-`--audio`, `--host-gpu` and the rest. A clone of a base inherits the hardware
-of the base.
-
-| Flag | Meaning |
-|------|---------|
-| `--profile cli\|xcode` | the resource profile: `cli` is 6 vCPU, 12 GiB and a 64 GiB disk; `xcode` is 4 vCPU, 8 GiB and a 100 GiB disk |
-| `--cpus N` | the number of virtual CPUs |
-| `--ram SIZE` | the memory, with a suffix: `8G`, `12GiB`, `16384M` |
-| `--disk GiB` | the size of the logical disk |
-| `--user NAME` | the local administrator of the guest, `admin` by default |
-| `--cpu MODEL` | the processor model of the guest, `skylake` by default |
-| `--macos-version V` | the macOS version, taken from the assets when it is not given |
-| `--replace` | replace a stopped machine of the same name |
-| `--force` | override the host limits; never replaces an existing machine |
-
-### The GPU and the display
-
-These are the experimental commands that give the guest a real graphics card.
-
-```bash
-macxvm gpu                                      # the host: IOMMU, the cards, the display
-macxvm gpu NAME                                 # a machine: the driver, the kext, the readiness
-macxvm gpu NAME --status                        # the same, as a short report
-macxvm gpu NAME --passthrough                   # what the host still needs for a passthrough
-macxvm gpu NAME --enable-iommu                  # turn VT-d on in the kernel command line
-macxvm gpu --prepare-vfio --gpu BDF --audio BDF --host-gpu BDF --accept-host-changes
-macxvm gpu --unbind-vfio --gpu BDF --restore-host
-macxvm gpu NAME --install-driver PACKAGE --accept-driver-changes
-macxvm gpu NAME --remove-driver
-macxvm gpu NAME --recover
-```
-
-The details, the measured numbers and the limits of the passthrough are in
-[GPU.md](GPU.md).
-
-### The driver package
-
-```bash
-macxvm driver verify PACKAGE         # check the signature and the hashes
-macxvm driver info PACKAGE [--json]   # show the contents of a package
-macxvm driver build --builder USER@HOST
-```
-
-The format, the trust roots and the build of the package are in
-[DRIVER.md](DRIVER.md).
-
-<a id="assets"></a>
-## Boot assets
-
-| Command | What it does |
-|---------|--------------|
-| `macxvm image link` | print where the boot assets come from, without downloading anything |
-| `macxvm image prepare NAME [--macos VERSION] [--profile cli\|xcode]` | fetch the boot assets and register the machine |
-
-```bash
-macxvm image prepare macos --profile cli
-```
-
-The tool downloads about 1 GB into the state directory: the macOS installer
-from the recovery service of Apple, the OpenCore boot loader and the firmware
-of QEMU. Every file is checked against the hash of its manifest before it is
-used, and nothing of Apple is stored in this repository.
-
-The supported macOS names are `high-sierra`, `mojave`, `catalina`, `big-sur`,
-`monterey`, `ventura`, `sonoma`, `sequoia` and `tahoe`.
-
-<a id="guest"></a>
-## The guest
-
-| Command | What it does |
-|---------|--------------|
-| `macxvm ssh NAME` | an interactive SSH session |
-| `macxvm ssh-key [--install NAME]` | show the SSH key, or install it in a guest |
-| `macxvm exec NAME -- CMD ...` | run a command; the exit code is passed through |
-| `macxvm cp SRC DST` | copy files; a guest path is `NAME:/path` |
-| `macxvm share add NAME --host DIR [--guest DIR]` | share a folder between the host and the guest |
-| `macxvm share list NAME` | show the shared folders |
-| `macxvm share sync NAME [--id ID] [--watch]` | copy both ways and keep the newer file |
-| `macxvm share push NAME [--id ID] [--delete]` | copy the host folder into the guest |
-| `macxvm share pull NAME [--id ID] [--delete]` | copy the guest folder onto the host |
-| `macxvm share remove NAME --id ID` | stop sharing a folder and keep the files |
-| `macxvm slim NAME [--level 1\|2\|3] [--keep APP ...] [--dry-run] [--yes] [--measure] [--restore]` | trim the machine |
-| `macxvm apps list NAME` | show the applications of the guest |
-| `macxvm apps remove NAME --set default [--dry-run] [--yes]` | remove the allowlisted applications |
-| `macxvm tools install NAME clt\|brew` | install the Command Line Tools or Homebrew |
-| `macxvm tools brew NAME PKG ...` | install Homebrew packages |
-| `macxvm tools list NAME` | show the installed tools |
-| `macxvm xcode install NAME --xip PATH [--platform iOS]` | install Xcode |
-| `macxvm xcode clean NAME` | remove the caches of Xcode |
-
-```bash
-macxvm exec macos -- swift --version
-macxvm exec macos -- sh -c 'cd /tmp && ls'
-macxvm cp ./local.txt macos:/Users/admin/remote.txt
-macxvm cp macos:/Users/admin/remote.txt ./local.txt
-```
-
-The two-way sync of `share` keeps the newer file of the two and never deletes a
-file, because a file that one side does not have may be a new file of the
-other side. A deletion is copied only when `push` or `pull` runs with
-`--delete`.
-
-<a id="projects"></a>
-## Projects
-
-| Command | What it does |
-|---------|--------------|
-| `macxvm init [--profile P] [--force]` | write a `macxvm.json` in the project directory |
-| `macxvm up` | create and start the machine of the project |
-| `macxvm down [--delete] [--yes]` | stop the machine of the project |
-| `macxvm build [--vm NAME] [--project DIR] [--scheme S] [--configuration Debug\|Release] [--destination D] [--ephemeral --from BASE] [--keep] [--fetch REMOTE=LOCAL] [--jobs N] [-- ARGS]` | build a project in a guest |
-| `macxvm run --from BASE [--cpus N] [--ram SIZE] [--project DIR] [--fetch REMOTE=LOCAL] [--keep] -- CMD ...` | run a command in a temporary machine |
-
-```bash
-macxvm init --profile cli
-macxvm up
-macxvm build --scheme MyApp
-macxvm down --delete --yes
-```
-
-The project file and the build flow are in [BUILDING.md](BUILDING.md).
-
-<a id="host"></a>
-## The host
-
-| Command | What it does |
-|---------|--------------|
-| `macxvm doctor` | check whether this host can run macOS guests |
-| `macxvm version` | print the version |
-| `macxvm completion bash\|zsh` | print the shell completion script |
-
-```bash
+```sh
 macxvm doctor
-macxvm completion zsh > ~/.zsh/completions/_macxvm
+macxvm backend build --yes
+macxvm backend verify
 ```
 
-<a id="exit-codes"></a>
-## Exit codes
+## VM lifecycle
 
-| Code | Meaning |
-|------|---------|
-| 0 | success |
-| 1 | error |
-| 2 | wrong usage |
-| 3 | not found |
-| 4 | already running |
-| 5 | not running |
-| 6 | unsupported host |
-| 7 | timeout |
-| 8 | invalid args file |
-| 9 | profile or tooling mismatch |
+| Command | Purpose |
+|---|---|
+| `macxvm create NAME [--macos VERSION] [--cpus N] [--memory SIZE] [--disk-size SIZE] [--ssh-port PORT] [--gpu N] [--displays N] [--resolution WxH] [--audio] [--network] [--mac MAC] [--start] [--no-vnc]` | Create a VM and add the headless VNC socket. |
+| `macxvm start NAME` | Start through reims-ctl. |
+| `macxvm stop NAME [--force]` | Graceful stop through the daemon, or reims-ctl. |
+| `macxvm status` | List the reims-ctl VMs. |
+| `macxvm logs NAME [--serial] [--lines N]` | Tail the QEMU or serial log. |
+| `macxvm recover NAME [--json]` | Remove stale QMP/VNC/daemon sockets and pidfiles after a crash. |
 
-Every error message on stderr names the command that fixes it.
+`create` chooses a free loopback SSH port unless `--ssh-port 0` disables it.
 
----
+## Runtime
 
-Every document of this project exists in English and in Arabic: the
-[Arabic reference](COMMANDS_AR.md) mirrors this page.
+| Command | Purpose |
+|---|---|
+| `macxvm daemon start NAME [--ssh-user USER] [--key PATH]` | Start the per-VM broker. |
+| `macxvm auto NAME [--ssh-user USER] [--guest-user USER] [--open]` | Wait for SSH, then provision, start the daemon, refresh the app library and optionally open app windows. |
+| `macxvm daemon status NAME` | Query the broker. |
+| `macxvm daemon stop NAME` | Stop the broker without stopping QEMU. |
+| `macxvm desktop NAME [--ssh-user USER] [--key PATH]` | Full-desktop GTK window (installer/Finder/recovery). |
+| `macxvm apps open NAME` | Rootless windows for every guest app window. |
+| `macxvm apps list [--refresh]` | Cached app library; `--refresh` rescans. |
+| `macxvm apps launch BUNDLE` | Launch by bundle ID and report a missing window. |
+| `macxvm apps windows` | Guest window list. |
+| `macxvm apps shortcut BUNDLE` | Write a `.desktop` shortcut and cached PNG icon. |
+| `macxvm apps install FILE.dmg\|.pkg` | Copy the installer into the guest, then `hdiutil`/`installer`. |
+| `macxvm provision NAME [--ssh-user USER] [--key PATH] [--guest-user USER] [--password PW] [--create-user] [--auto-login]` | Key, Remote Login, sudo, sleep, backdrop and JXA reporter. |
+| `macxvm ssh-key [--path PATH]` | Create/print the MacXVM Ed25519 key. |
+| `macxvm pause NAME` / `macxvm resume NAME` | QMP `stop`/`cont` through the broker. |
+| `macxvm idle NAME [--pause-after S] [--stop-after S] [--interval S]` | Pause when no app window is open; installer/reporter failures count as activity. |
+
+The daemon and desktop/app commands need the VM running. `desktop` and
+`apps open` start the daemon on demand. The D-Bus control surface can be
+inspected with `busctl --user introspect org.macxvm.Daemon /org/macxvm/Daemon`.
+
+## Integration
+
+| Command | Purpose |
+|---|---|
+| `macxvm clipboard get\|set\|watch\|sync` | Plain text (1 MiB) through `pbpaste`/`pbcopy`; `sync` uses `wl-clipboard` or `xclip` with loop suppression. |
+| `macxvm share add PATH [--name NAME] [--readonly] [--port N]` | Opt a host directory into loopback WebDAV. |
+| `macxvm share show` / `remove NAME` | Manage shares. |
+| `macxvm share serve` | Serve every share on loopback and print the guest commands. |
+| `macxvm share mount NAME` | Mount every share at `~/MacXVM/<name>` through `10.0.2.2`. |
+| `macxvm share login NAME` | Install a guest LaunchAgent that mounts at login. |
+| `macxvm camera list` / `attach NAME --device videoN` / `detach ...` | On-demand USB-backed V4L2 passthrough. |
+| `macxvm audio status` | Guest output/input devices. |
+| `macxvm audio gui` | Host PipeWire/PulseAudio default sink/source. |
+| `macxvm settings show NAME` | Local preferences plus reims-ctl settings. |
+| `macxvm settings set NAME ...` | Local preferences and reims-ctl resources/devices. |
+| `macxvm settings gui` | GTK settings window. |
+| `macxvm usb [NAME] [--add DEVICE] [--remove DEVICE]` | reims-ctl USB passthrough. |
+
+Local settings include `--pause-idle`, `--idle-pause`, `--idle-stop`,
+`--start-at-login` and `--modifier command|windows`. reims-ctl settings include
+CPUs, memory, resolution, GPU, displays, audio, audio backend, disk controller,
+network, MAC, SSH port, borderless, capture, logs, log level, stop timeout,
+QEMU env and extra args. Audio and log flags apply to the running VM; they are
+not stored as local preferences.
+
+## Operations
+
+| Command | Purpose |
+|---|---|
+| `macxvm bench NAME [--seconds N] [--json]` | Frame rate and input-to-frame latency through the daemon. |
+| `macxvm soak NAME [--minutes N] [--json]` | Stability report under `~/.local/share/macxvm/soak/`. |
+| `macxvm accept NAME [--perf-seconds N] [--soak-minutes N] [--app BUNDLE] [--json]` | Hardware acceptance checks and JSON report. |
+| `macxvm diagnose [--name NAME] [--ssh-user USER] [--key PATH] [--output DIR] [--json]` | Redacted diagnostics archive. |
+| `macxvm update check MANIFEST --public-key KEY` | Verify a signed update manifest. |
+| `macxvm update apply MANIFEST --public-key KEY --yes` | Verify, download, hash-check and replace the executable; refuses a running VM/daemon. |
+
+## Examples
+
+```sh
+macxvm create mac --macos tahoe --start
+macxvm desktop mac
+macxvm provision mac
+macxvm apps open mac
+macxvm bench mac --seconds 10
+macxvm accept mac --perf-seconds 10 --json
+macxvm share add ~/Documents --name docs --readonly
+macxvm share serve
+macxvm share mount mac
+macxvm diagnose --name mac
+```
+
+`macxvm apps --name mac open` is the option-before-subcommand form used by the
+manager and `.desktop` entries.

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="704" height="624" viewBox="0 0 704 624">
+  <title>MacXVM Logo</title>
+  <g id="_01_Icons" data-name="01 Icons">
+    <g id="Mark_Color" data-name="Mark Color">
+      <path d="M88 0 L616 0 C664.601 0 704 39.399 704 88 L704 536 C704 584.601 664.601 624 616 624 L88 624 C39.399 624 0 584.601 0 536 L0 88 C0 39.399 39.399 0 88 0 Z" fill="#1d1d1f"/>
+      <line x1="0" y1="96" x2="704" y2="96" fill="none" stroke="#f5f5f7" stroke-width="6" stroke-miterlimit="10"/>
+      <circle cx="56" cy="48" r="16" fill="#f5f5f7"/>
+      <circle cx="108" cy="48" r="16" fill="#f5f5f7"/>
+      <circle cx="160" cy="48" r="16" fill="#f5f5f7"/>
+      <path d="M212 220 L492 500 M492 220 L212 500" fill="none" stroke="#007aff" stroke-width="88" stroke-linecap="round" stroke-miterlimit="10"/>
+      <circle cx="352" cy="360" r="30" fill="#76b900"/>
+    </g>
+  </g>
+</svg>

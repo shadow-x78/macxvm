@@ -1,0 +1,42 @@
+# ─────────────────────────────────────────────
+# MacXVM - Cargo Deny Configuration
+# https://github.com/shadow-x78/macxvm
+# ─────────────────────────────────────────────
+
+# ── Licenses ──
+[licenses]
+allow = [
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "MIT",
+    "MPL-2.0",
+    "Unicode-3.0",
+    "Unicode-DFS-2016",
+    "Unlicense",
+    "Zlib",
+    "0BSD",
+]
+
+# ── Graph ──
+[graph]
+all-features = false
+
+# ── Advisories ──
+[advisories]
+db-path = "~/.cargo/advisory-db"
+db-urls = ["https://github.com/rustsec/advisory-db"]
+ignore = [
+  # ── Unmaintained zbus 5 chain, pulled in by the daemon D-Bus surface ──
+  "RUSTSEC-2026-0370",
+  "RUSTSEC-2026-0371",
+  "RUSTSEC-2026-0372",
+]
+
+# ── Bans ──
+[bans]
+multiple-versions = "warn"
+wildcards = "warn"
+allow-wildcard-paths = true

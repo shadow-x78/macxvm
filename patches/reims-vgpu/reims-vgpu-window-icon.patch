@@ -1,0 +1,24 @@
+diff --git a/crates/reims-vgpu-window/src/native/sdl_thread/sdl.rs b/crates/reims-vgpu-window/src/native/sdl_thread/sdl.rs
+index 7a2778b..b98634f 100644
+--- a/crates/reims-vgpu-window/src/native/sdl_thread/sdl.rs
++++ b/crates/reims-vgpu-window/src/native/sdl_thread/sdl.rs
+@@ -188,6 +188,19 @@ pub(crate) fn open(window: &Arc<Window>, borderless: bool, _taken: &[Frame]) ->
+         shell::refused("no window", window.title());
+         return None;
+     }
++    // MacXVM: the package icon, from REIMS_VGPU_WINDOW_ICON (PNG).
++    if let Ok(path) = std::env::var("REIMS_VGPU_WINDOW_ICON") {
++        if let Ok(path) = std::ffi::CString::new(path) {
++            // SAFETY: SDL's video runs on this thread; the surface is ours to free.
++            let icon = unsafe { SDL_LoadPNG(path.as_ptr()) };
++            if !icon.is_null() {
++                unsafe {
++                    SDL_SetWindowIcon(sdl, icon);
++                    SDL_DestroySurface(icon);
++                }
++            }
++        }
++    }
+     let centered = SDL_WINDOWPOS_CENTERED_DISPLAY(display);
+     // SAFETY: `sdl` is the window just made, on this thread.
+     unsafe {

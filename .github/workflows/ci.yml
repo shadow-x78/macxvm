@@ -1,43 +1,93 @@
 # ─────────────────────────────────────────────
-# MacXVM - CI Workflow
+# MacXVM - CI (Rust)
 # https://github.com/shadow-x78/macxvm
 # ─────────────────────────────────────────────
 
 name: ci
 
-# ── Triggers ──
 on:
   push:
   pull_request:
   workflow_dispatch:
 
-# ── Jobs ──
 jobs:
-  test:
+  rust:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-go@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
-          go-version-file: go.mod
-          cache-dependency-path: go.mod
-      - name: Check the formatting
-        run: test -z "$(gofmt -l .)"
-      - name: Check the file headers
-        run: ./scripts/check-headers.sh
-      - name: Check shell syntax
+          components: rustfmt, clippy
+      - name: Install GTK4 headers
+        run: sudo apt-get update && sudo apt-get install -y libgtk-4-dev
+      - name: Cache cargo
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: rust-${{ hashFiles('**/Cargo.lock') }}
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Test
+        run: cargo test --workspace
+      - name: Build
+        run: cargo build --release --workspace
+
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+      - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2
+        with:
+          tool: cargo-audit
+      - name: Audit dependencies
+        run: cargo audit
+
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+      - name: Install GTK4 headers
+        run: sudo apt-get update && sudo apt-get install -y libgtk-4-dev
+      - name: Verify patch hashes
+        run: sha256sum -c patches/SHA256SUMS
+      - name: Backend plan
+        run: cargo run -q -p macxvm-cli -- backend build --dry-run
+      - name: License obligations
+        run: cargo run -q -p macxvm-xtask -- notices
+      - name: Required documents
         run: |
-          while IFS= read -r script; do
-            bash -n "$script"
-          done < <(git ls-files '*.sh')
-      - name: Check the workflow files
-        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.7
-      - name: Vet, test and build
-        run: go vet ./... && go test ./... && make build
-      - name: Check the lock file of the driver
-        run: make -C driver test-host
-      - name: Check the size of the binary
-        run: |
-          size=$(stat -c %s bin/macxvm)
-          echo "the binary is $size bytes"
-          test "$size" -lt 10485760
+          for file in README.md LICENSE NOTICE THIRD_PARTY_NOTICES.md \
+            docs/ARCHITECTURE.md docs/ARCHITECTURE_AR.md \
+            docs/COMMANDS.md docs/COMMANDS_AR.md \
+            docs/TROUBLESHOOTING.md docs/TROUBLESHOOTING_AR.md \
+            docs/MIGRATION.md docs/MIGRATION_AR.md \
+            docs/NATIVE.md docs/NATIVE_AR.md \
+            docs/RELEASE.md docs/RELEASE_AR.md \
+            docs/README.md docs/README_AR.md README_AR.md \
+            docs/legacy-go/README.md; do
+            test -f "$file" || { echo "missing $file"; exit 1; }
+          done
+
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+      - name: Install packaging dependencies
+        run: sudo apt-get update && sudo apt-get install -y libgtk-4-dev rpm binutils
+      - name: Build RPM and DEB
+        run: cargo run -q -p macxvm-xtask -- package --format all
+      - name: Upload packages
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: macxvm-packages
+          path: |
+            target/package/*.rpm
+            target/package/*.deb

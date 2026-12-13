@@ -1,34 +1,56 @@
 # ─────────────────────────────────────────────
-# MacXVM - Build (MIT)
+# MacXVM - native Rust client (Apache-2.0)
 # https://github.com/shadow-x78/macxvm
 # ─────────────────────────────────────────────
 
-# ── Binary ──
+CARGO ?= cargo
+BIN_DIR ?= $(HOME)/.local/bin
 
 build:
-	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags "-s -w -X github.com/shadow-x78/macxvm/internal/cmds.Version=0.10.9" -o bin/macxvm ./cmd/macxvm
+	$(CARGO) build --release -p macxvm-cli -p macxvm-daemon -p macxvm-ui -p macxvm-xtask
 
 install: build
-	mkdir -p $(HOME)/.local/bin
-	install -m 0755 bin/macxvm $(HOME)/.local/bin/macxvm
-
-# ── Tests ──
+	mkdir -p $(BIN_DIR)
+	install -m 0755 target/release/macxvm $(BIN_DIR)/macxvm
+	install -m 0755 target/release/macxvm-daemon $(BIN_DIR)/macxvm-daemon
+	install -m 0755 target/release/macxvm-ui $(BIN_DIR)/macxvm-ui
+	install -m 0755 target/release/macxvm-xtask $(BIN_DIR)/macxvm-xtask
 
 test:
-	go vet ./... && go test ./...
+	$(CARGO) test --workspace
 
-test-host:
-	go test ./internal/driver/... && ./scripts/check-headers.sh
+fmt:
+	$(CARGO) fmt --all
 
-integration:
-	MACXVM_INTEGRATION=1 ./scripts/integration.sh $(BASE)
+lint:
+	$(CARGO) fmt --all -- --check
+	$(CARGO) clippy --workspace --all-targets -- -D warnings
 
-# ── Driver ──
+check: lint test
+	sha256sum -c patches/SHA256SUMS
+	$(CARGO) run -q -p macxvm-cli -- backend build --dry-run
 
-driver-package:
-	$(MAKE) -C driver package
+doctor:
+	$(CARGO) run -q -p macxvm-cli -- doctor
 
-# ── Housekeeping ──
+backend:
+	$(CARGO) run -q -p macxvm-xtask -- backend build --yes
+
+backend-verify:
+	$(CARGO) run -q -p macxvm-xtask -- backend verify
+
+notices:
+	$(CARGO) run -q -p macxvm-xtask -- notices
+
+package:
+	$(CARGO) run -q -p macxvm-xtask -- package --format all
+
+rpm:
+	$(CARGO) run -q -p macxvm-xtask -- package --format rpm
+
+deb:
+	$(CARGO) run -q -p macxvm-xtask -- package --format deb
 
 clean:
-	rm -rf bin
+	$(CARGO) clean
+	rm -rf target/package

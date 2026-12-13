@@ -1,216 +1,114 @@
-<div align="center">
+# البنية المعمارية
 
-# مواصفات البنية - MacXVM
+MacXVM منتج أصلي يعمل في فضاء المستخدم على Linux. وهو لا يحوّل سطح مكتب
+Linux إلى جهاز افتراضي، ولا يغلّف متصفحًا، ولا يربط backend بترخيص GPL داخل
+host المرخّص بـ Apache-2.0.
 
-[![الإصدار](https://img.shields.io/badge/version-0.10.9-007AFF?style=flat-square&logo=semver)](../CHANGELOG.md)
-[![الترخيص](https://img.shields.io/badge/license-MIT-1D1D1F?style=flat-square)](../LICENSE)
-![Go](https://img.shields.io/badge/go-1.22%2B-00ADD8?style=flat-square&logo=go)
-![المنصة](https://img.shields.io/badge/platform-Linux%20x86__64-5E5CE6?style=flat-square&logo=linux)
-
-</div>
-
----
-
-## اللغة
-
-<a href="ARCHITECTURE.md">🇬🇧 English</a> · <a href="ARCHITECTURE_AR.md">🇸🇦 العربية</a>
-
----
-
-## فهرس المحتويات
-
-- [نظرة عامة](#overview)
-- [الحزم](#packages)
-- [دورة الحياة](#lifecycle)
-- [تخزين الحالة](#state-layout)
-- [مسار الأوامر](#command-flow)
-- [إدارة العملية](#process-supervision)
-- [الشبكة](#networking)
-- [تنظيم المشروع](#project-layout)
-- [قواعد التصميم](#design-rules)
-
----
-
-<a id="overview"></a>
-## نظرة عامة
-
-‏MacXVM ملف تنفيذي واحد ثابت مكتوب بلغة Go، بلا خادم دائم. العملية الوحيدة التي تبقى حية هي QEMU نفسها: يشغلها MacXVM، ويديرها عبر مقبس QMP، ثم يخرج. لذلك لا يحمل المضيف الخامل أي عملية من MacXVM إطلاقا.
-
-شيفرة Go لا تصف جهاز macOS أبدا. تعريف الجهاز الافتراضي المراجَع بيانات في `resources/args-template.txt`، ونماذج المعالج في `resources/cpu-models.txt`: يستبدل MacXVM العناصر النائبة داخله، ويضيف أعلامه الخاصة، ويشغل QEMU بالنتيجة. ويمكن للمستخدم تقديم ملف وسائط مختلف. هذا يبقي تفاصيل macOS على QEMU خارج شيفرة Go، ولا يوزع المستودع أي برنامج من Apple.
-
-```mermaid
-flowchart TD
-    USER["macxvm CLI"]
-    ARGS["ملف الوسائط (من المستخدم)"]
-    CFG["config.json (لكل جهاز)"]
-    QEMU["qemu-system-x86_64"]
-    QMP["مقبس QMP (unix)"]
-    GUEST["ضيف macOS"]
-    TOOLS["ssh / scp / rsync"]
-
-    USER -->|توسعة العناصر النائبة| ARGS
-    ARGS -->|argv| QEMU
-    CFG -->|الهوية والموارد| USER
-    USER -->|تشغيل، setsid| QEMU
-    USER -->|qmp_capabilities, quit, system_powerdown| QMP
-    QMP --> QEMU
-    QEMU --> GUEST
-    TOOLS -->|hostfwd 127.0.0.1:port| GUEST
-    USER --> TOOLS
-```
-
-<a id="packages"></a>
-## الحزم
-
-| الحزمة | المسؤولية |
-|--------|-----------|
-| `cmd/macxvm` | نقطة الدخول، توزيع الأوامر الفرعية، التقاط الانهيارات، رموز الخروج |
-| `internal/exitcode` | نوع الخطأ الذي يحمل رمز الخروج |
-| `internal/paths` | مجلد الحالة ومجلد التشغيل |
-| `internal/names` | قاعدة اسم الجهاز والتحقق منها |
-| `internal/sizeparse` | تحليل قيم `--ram` مثل `4096` و`4096M` و`8G` |
-| `internal/config` | وصف الجهاز المحفوظ، الكتابة الذرية، توليد الهوية |
-| `internal/store` | تسجيل ذري، عرض، نسخ، resize، ختم وحذف الأجهزة |
-| `internal/argsfile` | تحليل ملف الوسائط والتحقق منه وتوسيعه وفحص ملفاته المطلوبة |
-| `internal/bootstrap` | bootstrap غير سري قابل للاستئناف والتحقق من sudo |
-| `internal/guestapps` | allowlist افتراضية ثابتة، dry-run/manifest وحذف انتقائي |
-| `internal/automation` | أتمتة المثبت عبر OCR وseed ISO واكتشاف Setup |
-| `internal/runstate` | كشف العملية عبر ملف المعرف و`/proc`، وقفل العمليات |
-| `internal/qmp` | عميل بروتوكول QMP المصغر |
-| `internal/qemu` | الفحص المسبق، تشغيل العملية، مسار مقبس QMP، انتظار الجاهزية |
-| `internal/sshx` | بناة وسائط SSH وSCP وrsync، و`ShellQuote`، وانتظار SSH |
-| `internal/slim` | سياسة التخفيف: قائمة المنع، ترشيح التسميات، الاستعادة والقياس |
-| `internal/tools` | أدوات سطر الأوامر وHomebrew وتقرير الأدوات |
-| `internal/xcode` | فك ضغط Xcode وتثبيته داخل الضيف |
-| `internal/project` | كشف نوع المشروع وملف `macxvm.json` |
-| `internal/doctor` | فحوص المضيف والتنبيه القانوني |
-| `internal/hostcheck` | حقائق المضيف (الذاكرة، الأنوية، القرص، KVM) وواجهة `Runner` |
-| `internal/share` | المجلد المشترك بين المضيف والضيف عبر rsync وSSH |
-| `internal/image` | أصول إقلاع ضيف macOS وجدول تقسيم قرصه |
-| `internal/ui` | علامة المشروع وبطاقات الكونسول وألوانه |
-| `internal/cmds` | ملف واحد لكل أمر، وفاصل الأعلام، ونص الاستخدام |
-| `resources` | سكربتات الضيف وقائمة تسميات launchd، مدمجة في الملف التنفيذي |
-
-شجرة الاعتماديات بسيطة وبلا دورات. الحزم `paths` و`names` و`sizeparse` و`exitcode` و`hostcheck` و`qmp` أوراق تعتمد على المكتبة القياسية فقط. فوقها تأتي `config`، ثم `store`، ثم `qemu`، ثم `cmds` التي تجمع كل شيء.
-
-<a id="lifecycle"></a>
-## دورة الحياة
+## العمليات
 
 ```
-create ──► start ──► (slim, tools, xcode) ──► stop ──► base seal
-              │                                     │
-              │                                     ▼
-              └──────────────► clone ───────────► جهاز طبقة
-                                                    │
-                                              build / run
+GTK4 manager / desktop / app windows (macxvm-ui, macxvm-cli)
+        │ control socket (JSON)        │ frame socket (RGBA header + pixels)
+macxvm-daemon (per VM, one per running guest)
+        │ QMP · VNC · SSH
+QEMU + reims-vgpu (pinned, built at setup)
+        │ Vulkan / NVDEC
+NVIDIA GPU
 ```
 
-- `image prepare` يتحقق من أصول مفصولة حسب الإصدار، ويبني GPT في staging، ويحول مرة واحدة إلى qcow2، ويفحصه ثم ينشر ذريًا. `cli` افتراضيًا 6 vCPU / 12288 MiB / 64 GiB منطقية، و`xcode` بديل صريح 4 / 8192 / 100.
-- `create NAME --base BASE` يستنسخ أساسًا مختومًا دون إعادة تثبيت، ولكل VM نسخة NVRAM مستقلة. `--replace` يستبدل جهازًا متوقفًا، و`--force` لتجاوز حدود الموارد التجريبية فقط.
-- `autoinstall` يقود OpenCore ثم Recovery Terminal ثم مسح القرص المطابق ثم الترخيص (بعلم صريح) ثم القرص ثم Install، وينتظر أول صفحة Setup Assistant. يستخدم QMP screendump مع OCR وvncdo للإدخال.
-- `finish` يستأنف بعد الحساب وRemote Login اليدويين: المفتاح وsudoers وDark والطاقة وslim level 1 وعرض Bochs ومعاينة التطبيقات والحذف الاختياري والتحقق والختم الاختياري.
-- `base bootstrap` يحفظ مراحل غير سرية فقط: `assets` و`install` و`manual-setup` و`ssh` و`verify` و`ready`. خطوات ترخيص Apple والحساب تبقى يدوية في VNC.
-- `start` يشغل QEMU ويحجز VNC تحت قفل عام، ويتحقق من QMP ومن مستمع VNC، ويسجل `created` أو `qmp-ready` أو `booting` أو `ssh-ready` أو `stopping` أو `stopped` أو `failed`. و`start --wait` يثبت SSH بالمفتاح، و`start --vnc` و`autoinstall` و`finish` تفتح العارض تلقائيًا (`--no-open` يعطله)، و`open` لا ينتظر SSH.
-- `stop` يحاول SSH المحدود فقط عند وجود ثقة سابقة، ثم ACPI، ثم QMP quit، ثم إشارة بعد إعادة فحص marker QEMU الدقيق. لا يعلن نجاح الإيقاف وعملية مملوكة ما زالت حية.
-- `base seal` يتطلب جهازًا متوقفًا اجتاز bootstrap. الأساس المختوم لا يقلع، ولا تحذف أو تعدل طبقاته من تحته.
-- `clone` ينشئ طبقة بعد إعادة تحميل config الحالي تحت `op.lock`، وفحص القرص وNVRAM وقابلية توسيع args، ثم ينشر ذريًا.
-- `clone --full` يحول القرص كله بدل نسخ الملف، فيكون القرص مستقلا ولا يحتاج أساسه بعد الآن.
-- `run` ينشئ طبقة مؤقتة، ينفذ أمرا واحدا فيها، ثم يحذفها، حتى عند مقاطعة الأمر.
+- `macxvm-daemon` هو **المالك الوحيد** لاتصالات QMP وVNC وSSH الخاصة بالـ VM.
+  فسطح المكتب، ومضيف نوافذ التطبيقات، ومراقب الخمول، وأمر الإيقاف المؤقت،
+  وقياس الأداء، كلها تمر عبر control socket الخاص به. وبذلك لا يرى QEMU
+  عميلَي QMP في آن واحد، ويكون استرداد host بعد النوم إعادة اتصال داخل
+  daemon.
+- يبثّ broker إطارات VNC، مع بديل احتياطي عبر `screendump` في QMP عندما
+  يقبل خادم VNC المثبّت عميلًا لكنه لا يسلّم framebuffer كاملًا.
+- يحمل **frame socket** إطارات ثنائية فقط: ترويسة من 16 بايت تضم
+  magic/width/height/length يتبعها بكسل RGBA. ولا تعبر الإطارات D-Bus أو
+  قناة التحكم JSON أبدًا. ولكل مشترك قناة تتسع لإطار واحد؛ والعميل البطيء
+  يُسقط الإطارات بدل أن يعيق قارئ VNC.
+- **control socket** بصيغة JSON مفصولة بأسطر جديدة. ويحمل الحالة، والإيقاف
+  المؤقت، والاستئناف، وإيقاف التشغيل، والخروج، والإدخال، والنوافذ،
+  والتطبيقات، والحافظة، والتشغيل، والصوت، والمثبّت، وزمن الاستجابة،
+  والإغلاق. ولا يحمل البكسل مطلقًا.
+- تُصدَّر واجهة التحكم نفسها على session bus باسم
+  `org.macxvm.Daemon` عند المسار `/org/macxvm/Daemon` (الطرق `Ping`،
+  `Status`، `Pause`، `Resume`، `PowerDown`، `Shutdown`، `Latency`،
+  `Windows`، `Apps`، `Audio`، `Installer`، `ClipboardGet`،
+  `ClipboardSet`، `Launch`، `Input`). وD-Bus للتحكم فقط؛ أما الإطارات
+  فتبقى على socket الثنائي.
+- تستخدم الواجهة GTK4 مع Wayland وX11. وهي تقتطع كل نافذة guest من
+  framebuffer الكامل، وتُمرّر أحداث المؤشر عبر منطقة المحتوى الملائمة
+  لنسبة الأبعاد مضافًا إليها أصل guest، وتترجم قيم مفاتيح GTK إلى مواضع
+  evdev وQKeyCodes. ويمكن لسياسة المفاتيح المعدِّلة أن تبدّل Ctrl وSuper.
+- نافذة سطح المكتب الكامل هي المثبّت، وFinder، وSystem Settings، ووضع
+  الاسترداد، والبديل عند الفشل.
 
-<a id="state-layout"></a>
-## تخزين الحالة
+## Backend
+
+يستنسخ `macxvm backend build` شجرتي reims-vgpu وmetal2vulkan المثبّتتين،
+ويطبّق قسم `[patch]` الخاص بـ patched-metal2vulkan، ويجلب `vendor/qemu` عند
+تثبيت QEMU المحدد، ويطبّق رقع WSM الثلاث الخاصة بـ Linux، ثم يشغّل
+`scripts/install-ctl.sh` الخاص بالمشروع الأصلي مع متغيرات معزولة هي
+`XDG_DATA_HOME` و`XDG_CACHE_HOME` و`CARGO_INSTALL_ROOT` و`CARGO_TARGET_DIR`.
+
+تُنشر النتيجة تحت `~/.local/share/macxvm/backend/<revision>/` مع
+`bin/reims-ctl` و`qemu/` و`manifest.json`. ويُشغَّل `reims-ctl` دائمًا
+بالمتغير `REIMS_CTL_QEMU=<backend>/qemu/bin/qemu-system-x86_64`، فتكون
+QEMU المثبّتة هي المستخدمة. ويبقى دليل VM وملف `vm.toml` ملكًا لـ reims-ctl.
+
+تعيش قيم التثبيت وبصمات الرقع في `third_party/revisions.toml`
+و`patches/SHA256SUMS` وmanifest الـ backend المولّد. وأي رقعة لم تعد
+تُطبَّق توقف البناء قبل نشر أي شيء.
+
+## دورة حياة VM
+
+يملك `reims-ctl` تعريف VM وعملية QEMU. ويضيف MacXVM socket VNC بلا واجهة
+عبر `reims-ctl set --env REIMS_VGPU_WINDOW=0 --extra-args "-vnc unix:<vm>/vnc.sock"`.
+ويبقى QMP عند `<vm>/qmp.sock` (أو البديل في دليل runtime للمسارات
+الطويلة). وتتبع control وframe sockets الخاصة بـ daemon القاعدة نفسها.
+
+يختار `macxvm create` منفذ SSH حرًا على loopback ويسجله في `vm.toml`.
+وينسخ `macxvm provision` مفتاح Ed25519 مولّدًا، ويفعّل Remote Login، ويمنح
+sudo بلا كلمة مرور، ويعطّل النوم، ويضبط خلفية فاتحة، ويثبّت مُبلّغ نوافذ
+JXA.
+
+## السلامة والحدود
+
+- كل إطار ومستطيل وstride وسطر JSON وعدد نوافذ وحمولة حافظة وجسم ملف
+  ومسار تثبيت محدود بحدود قبل التخصيص.
+- قوائم النوافذ ونتائج التطبيقات بيانات guest غير موثوقة. ويقيّد host
+  الإحداثيات في حدود framebuffer ويُسقط المدخلات المشوّهة.
+- أوامر SSH متجهات وسائط أو سكربتات shell مقتبسة صراحةً؛ ولا يُوصَل أي
+  مسار من host داخل guest لأغراض التثبيت.
+- يربط WebDAV على loopback فقط، ويتطلب token لكل تثبيت، ويرفض اجتياز
+  المسارات وهروب symlink.
+- تُخفي التشخيصات الأرقام التسلسلية وOSK وكلمات المرور والـ tokens
+  وترويسات التفويض ومفاتيح SSH.
+- يتحقق التحديث الذاتي من manifest موقّع بـ Ed25519، ويرفض العمل أثناء
+  تشغيل VM أو daemon، ويستبدل الملف التنفيذي الحالي فقط؛ ويبقى قرص VM
+  دون مساس.
+
+## نموذج الفشل
+
+- إعادة تشغيل guest أو خروج QEMU: يختفي socket الـ VNC؛ وبعد خمس محاولات
+  فحص بلا نتيجة يتوقف daemon وتُغلق نوافذ host.
+- نوم host: يعيد VNC الاتصال ما دام socket موجودًا؛ ويعيد QMP الاتصال عند
+  الأمر التالي ويحاول مرة واحدة.
+- انهيار: يزيل `macxvm recover` ملفات socket القديمة الخاصة بـ
+  QMP/VNC/daemon وملفات pid، دون المساس أبدًا بـ QEMU تعمل.
+- واجهة بطيئة: تُسقط الإطارات؛ ويبقى الإدخال والتحكم سريعي الاستجابة.
+- جهاز مفقود: تعيد مسارات الكاميرا وV4L2 فقط خطأً صريحًا؛ ولا يُمس guest
+  أو VM.
+
+## الحالة
 
 ```
-$MACXVM_HOME  (افتراضيا: $XDG_DATA_HOME/macxvm، وإلا ~/.local/share/macxvm)
-├── assets/<macos>/<revision>/    # أصول موثقة بmanifest مفصولة حسب الإصدار
-├── id_ed25519, id_ed25519.pub     # مفتاح SSH المشترك بين كل الأجهزة
-├── staging/                        # أجهزة قيد الإنشاء، تحذف عند الفشل
-└── vms/<name>/
-    ├── config.json                 # وصف الجهاز
-    ├── args.txt                    # نسخة من ملف وسائط المستخدم
-    ├── disk.qcow2                  # القرص، أو طبقة فوق أساس
-    ├── nvram.fd                    # نسخة NVRAM المستقلة
-    ├── known_hosts                 # TOFU لكل VM باسم macxvm-<id>
-    ├── bootstrap.json              # مراحل bootstrap غير السرية
-    ├── apps-manifest.json          # نتائج الحذف والمساحة القابلة للاستعادة
-    ├── apps-dry-run.json           # معاينة لا تُعد سجل حذف
-    ├── apps-list.json              # عرض لا يُعد سجل حذف
-    ├── qemu.pid                    # يكتبه QEMU نفسه
-    ├── console.log                 # مخرجات QEMU
-    ├── op.lock                     # يسلسل start وstop وclone وseal وresize وdelete
-    └── slim-report.txt             # فقط بعد slim --measure
-
-$MACXVM_RUN  (افتراضيا: $XDG_RUNTIME_DIR/macxvm، وإلا /tmp/macxvm-<uid>)
-├── <id>.sock                       # مقبس QMP الخاص بالجهاز
-└── vnc.lock                        # حجز VNC العام
+~/.local/share/reims-ctl/vms/<name>/   # reims-ctl owns it
+~/.local/share/macxvm/backend/<rev>/   # pinned build + manifest
+~/.local/share/macxvm/
+  logs/ diagnostics/ acceptance/ soak/ apps/ icons/ share/
+~/.config/macxvm/settings.json         # local preferences
 ```
 
-مجلد التشغيل يحتوي مقبس QMP بلا مصادقة، لذلك يرفض MacXVM استخدامه ما لم يكن مجلدا حقيقيا للمستخدم الحالي لا يستطيع غيره الكتابة فيه.
-
-<a id="command-flow"></a>
-## مسار الأوامر
-
-كل أمر يمر بثلاث خطوات:
-
-- ‏ **التحليل والتحقق.** اسم الجهاز يتحقق منه قبل أن يستخدم لبناء أي مسار. الاسم الذي لا يطابق `^[a-z0-9][a-z0-9._-]{0,62}$` يرفض برمز الخروج 2.
-- ‏ **أخذ قفل العملية.** `op.lock` هو `flock` حصري غير حاجب. الأوامر `start` و`stop` و`clone` و`seal` و`delete` تحتفظ به طوال العملية، فلا يعمل أمران على الجهاز نفسه في الوقت نفسه.
-- ‏ **العمل والإبلاغ.** الأخطاء تعاد ك `*exitcode.Error` وتطبع على stderr بصيغة `macxvm: error: <message>`. البيانات إلى stdout والتقدم إلى stderr.
-
-يمكن كتابة الأعلام قبل الاسم أو بعده. helper يفصل العنصر الأول عن قائمة الوسائط قبل تسليم الباقي لحزمة `flag`، فيعمل `macxvm create NAME --assets DIR` و`macxvm create --assets DIR NAME` معا.
-
-<a id="process-supervision"></a>
-## إدارة العملية
-
-يشغل QEMU مع `Setsid`، فيبقى حيا بعد خروج الأمر الذي شغله ولا يستقبل إشارة hangup من الطرفية. يغلق الوالد مقبض العملية دون انتظارها.
-
-تشتق الحالة من ملف المعرف، ومن بحث دقيق عن marker QEMU عند غياب الملف، ومن حالة الجاهزية المحفوظة:
-
-- يقرر `/proc/<pid>/stat` ما إذا كانت العملية اختفت أو صارت زومبي؛
-- يجب أن يحتوي `/proc/<pid>/cmdline` على الوسيط الدقيق `guest=macxvm-<id>,process=macxvm-<id>`، فلا يمكن قتل عملية أعيد استخدام PID الخاص بها؛
-- يعاد تحميل config بعد `op.lock` وتقارن هوية VM، فلا تعمل عملية قديمة على بديل جديد؛
-- جاهزية VNC وQMP منفصلة عن جاهزية SSH. `open` يستخدم مستمع VNC الفعلي لا منفذًا مخمنًا.
-
-إذا لم يصبح QMP جاهزًا خلال 20 ثانية، يوقف QEMU المشغل وتحذف الملفات ويبلغ رمز الخروج 7. ل`start --wait` مهلة SSH منفصلة. وQEMU الحي الذي فقد pidfile يعرف من marker، فلا يشغل مرتين.
-
-<a id="networking"></a>
-## الشبكة
-
-يوصل الضيف عبر مكدس الشبكة في وضع المستخدم (SLIRP) الخاص ب QEMU. يستبدل MacXVM العنصر `{{NETDEV}}` بالقيمة:
-
-```
-user,id=net0,hostfwd=tcp:127.0.0.1:<port>-:22
-```
-
-يختار المنفذ عند تسجيل الجهاز، ويحفظ في `config.json`، ويعاد فحصه عند الإقلاع. إن كان مشغولا في تلك الأثناء، يختار منفذ حر جديد ويكتب من جديد. لا حاجة لصلاحيات root ولا جسور ولا اكتشاف عناوين IP.
-
-منفذ الجهاز المتوقف غير محجوز، فقد يأخذه برنامج محلي آخر. لذلك تكون ثقة SSH محلية TOFU فقط أثناء عمل VM المملوكة، وتستخدم `HostKeyAlias=macxvm-<id>` في `known_hosts` مستقل؛ تغيير المنفذ لا يغير هوية الجهاز. بعد الثقة يستخدم `StrictHostKeyChecking=yes` و`BatchMode=yes`، وأي اختلاف مفتاح يفشل بدل استبداله. فحوص الجاهزية تعطل control master القديم وتتحقق من أن QEMU ما زال حيًا.
-
-<a id="project-layout"></a>
-## تنظيم المشروع
-
-```
-macxvm/
-├── cmd/macxvm/                    # نقطة الدخول للملف التنفيذي
-├── internal/                      # حزم الأداة
-├── resources/                     # سكربتات الضيف وقائمة التسميات
-├── scripts/                       # التثبيت والقياس وفحص النمط
-├── docs/                          # أدلة ثنائية اللغة (إنجليزي + عربي)
-├── assets/logo/                   # الشعار واللافتة ومعاينة التواصل
-├── .github/                       # مسارات العمل وقوالب Issues وPull Requests
-├── Makefile                       # build وtest وinstall وclean
-├── CHANGELOG.md                   # ملاحظات الإصدارات
-├── CONTRIBUTING.md                # كيف تساهم
-├── CODE_OF_CONDUCT.md             # قواعد المجتمع
-├── SECURITY.md                    # كيف تبلغ عن ثغرة
-└── README.md, README_AR.md        # نقطتا الدخول
-```
-
-<a id="design-rules"></a>
-## قواعد التصميم
-
-- ‏ **المكتبة القياسية فقط.** لا يدخل `go.mod` أي سطر `require`، ويستخدم `CGO_ENABLED=0` دائما فيبقى الملف التنفيذي ثابتا.
-- ‏ **لا تفاصيل macOS على QEMU داخل شيفرة Go.** القيم الافتراضية المراجَعة موارد بيانات، وليست ثوابت في ملفات `.go`.
-- ‏ **لا برمجيات Apple داخل المستودع.** لا صور تثبيت، ولا محملات إقلاع، ولا برامج ثابتة، ولا مفاتيح. MacXVM يشغل القالب المراجَع أو ملف الوسائط الذي يقدمه المستخدم.
-- ‏ **لا عناصر نائبة.** لا `TODO`، ولا `panic("not implemented")`، ولا شيفرة معطلة، ولا مخرجات وهمية.
-- ‏ **تخفيف قابل للعكس.** لا تمس إلا تسميات launchd الموجودة في ملف التسميات، وقائمة المنع تحمي SSH والشبكة، وكل تغيير قابل للتراجع.
-- ‏ **كل عملية فرعية متجه وسائط.** لا تتلقى `os/exec` أبدا أمر shell، وكل قيمة تأتي من المستخدم تقتبس لصدفة الضيف البعيدة.
+daemon لكل مستخدم. لا يوجد daemon بصلاحيات root ولا مساعد setuid.

@@ -1,106 +1,49 @@
-<div align="center">
+# Security Policy
 
-# Security Policy - MacXVM
+## Supported versions
 
-[![Version](https://img.shields.io/badge/version-0.10.9-007AFF?style=flat-square&logo=semver)](CHANGELOG.md)
-[![License](https://img.shields.io/badge/license-MIT-1D1D1F?style=flat-square)](LICENSE)
-![Go](https://img.shields.io/badge/go-1.22%2B-00ADD8?style=flat-square&logo=go)
-![Platform](https://img.shields.io/badge/platform-Linux%20x86__64-5E5CE6?style=flat-square&logo=linux)
+The current native release line (`1.0.x`) is supported on Linux x86_64 with the
+pinned backend. The archived Go/AMD-VFIO product is at `legacy-go-final` and is
+not supported.
 
-</div>
+## Reporting
 
----
+Open a private GitHub security advisory on `shadow-x78/macxvm` with:
 
-## Table of Contents
+- affected command or component;
+- host distribution, kernel and NVIDIA driver;
+- the smallest reproduction;
+- whether the guest, host, network or backend is involved.
 
-- [Supported Versions](#supported-versions)
-- [Reporting a Vulnerability](#reporting)
-- [Disclosure Policy](#disclosure)
-- [Security Considerations](#considerations)
-- [Trust Boundaries](#boundaries)
+Do not attach serial numbers, OSK values, SSH private keys, Apple credentials or
+unredacted diagnostics. Use `macxvm diagnose` only after reviewing its redaction.
 
----
+## Trust model
 
-<a id="supported-versions"></a>
-## Supported Versions
+- The guest is untrusted. Guest windows, frames, clipboard text, app lists, audio and
+  file contents are bounded and validated before use.
+- `macxvm-daemon` is per user. There is no root daemon, no setuid helper and no
+  network-wide listener. QMP/VNC/daemon sockets are Unix sockets; WebDAV binds
+  loopback with a per-install token.
+- The backend is a separate GPL/LGPL program built from pinned source. It is not
+  linked into the Apache-2.0 host binary or shipped in its package.
+- Apple software, firmware, installer images and keys are never bundled. The
+  user provides the macOS asset and is responsible for Apple's terms.
+- Updates are Ed25519-signed over version, URL and artifact SHA-256. The
+  updater refuses a running VM/daemon and replaces only the executable.
+- Diagnostics redact serials, OSK, passwords, tokens, authorization headers and
+  SSH keys, and carry a SHA-256 file manifest.
 
-| Version | Supported |
-|---------|-----------|
-| 0.1.x | ✅ |
+## Out of scope
 
-MacXVM is pre-1.0. Every fix lands on `main` and in the next release.
+- Vulnerabilities in macOS, QEMU, reims-vgpu or metal2vulkan; report those
+  upstream.
+- A user with root who modifies the user's binaries or data directory.
+- Hosts without KVM/udmabuf or with a broken NVIDIA driver; `macxvm doctor`
+  reports those before any VM is created.
 
-<a id="reporting"></a>
-## Reporting a Vulnerability
+## Updates
 
-Please **do not** open a public issue for a security problem.
-
-Report it privately through the security advisory form of the repository:
-
-<https://github.com/shadow-x78/macxvm/security/advisories/new>
-
-Include the version of MacXVM, the version of QEMU, the output of
-`macxvm doctor` and the steps that reproduce the problem. Please do not attach
-a disk image, a configuration file or anything from a guest.
-
-You will get an acknowledgement within a week, and a fix or an explanation
-when the report has been confirmed.
-
-<a id="disclosure"></a>
-## Disclosure Policy
-
-A vulnerability is fixed in a release, and the advisory is published together
-with the release notes. The reporter is credited, unless they prefer to stay
-anonymous.
-
-<a id="considerations"></a>
-## Security Considerations
-
-**The guest runs code from the internet.** A macOS guest in a virtual machine
-receives the same updates and the same malware as a physical machine. Keep the
-automatic updates of the guest under control, and remember that the slimming
-level 1 switches them off on purpose, because a system update can break the
-boot of such a guest.
-
-**The QMP socket is not authenticated.** It lives in the run directory, which
-MacXVM only uses when it is a real directory of the current user that no other
-user may write to. A local user who can reach that socket can control the
-guest, so the directory must not be shared.
-
-**The SSH connections do not verify the host key.** The guest is reached
-through a loopback port, and the key of the guest changes with every
-installation. Every value that comes from the user is quoted for the remote
-shell, and the arguments of the commands are always vectors, never a shell
-string.
-
-**The paths of a fetch stay inside the project.** A `fetch` list of a cloned
-repository may not write anywhere else on the host, so that building a project
-of somebody else cannot overwrite a file of yours.
-
-**The name of a stored configuration is checked.** Every path of the state
-directory is built from the name that `config.json` holds, so a configuration
-whose name is not a valid VM name is refused when it is read. A broken or a
-hand-edited file cannot make a delete reach outside of the state directory.
-
-**MacXVM never runs as root.** If a step needs root on the host, the tool
-prints the command for you and exits. It never calls `sudo` itself.
-
-**The boot assets are yours.** MacXVM ships no Apple software, no firmware, no
-boot loader and no keys. The machine definition, the bootloader, the firmware
-and the installer image come from you, and you are responsible for them. The
-command `macxvm image prepare` fetches the installer of Apple and the OpenCore
-boot loader for you, but only when you ask for it, and never into the
-repository.
-
-<a id="boundaries"></a>
-## Trust Boundaries
-
-| Boundary | Trust |
-|----------|-------|
-| The args file of the user | Trusted: it is the machine definition, and it is the user who starts it |
-| `macxvm.json` of a cloned repository | Untrusted for the paths of a fetch: they may not leave the project |
-| The state directory | Private to the user, mode 0700. The name of a configuration is validated when it is read |
-| The run directory | Private to the user, checked for ownership and mode |
-| The guest | Semi-trusted: it holds the source code of the user and runs the builds |
-| The host | Trusted: MacXVM runs with the rights of the user who started it |
-| The assets of a machine | Downloaded only when the user asks for it. The installer comes from the recovery service of Apple, and its chunk list and signature are checked against the public key of Apple before it is used, because the service answers over plain HTTP. The boot loader comes from a repository of GitHub |
+Security fixes follow the changelog. A release that distributes a backend
+binary must also distribute its corresponding source and the GPL/LGPL texts;
+the first release builds the backend at setup instead.

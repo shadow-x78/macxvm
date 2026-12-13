@@ -13,3 +13,14 @@ artifacts/mxgpu/package/
 # ── Local Files ──
 *.tmp
 .DS_Store
+
+# ── Rust workspace ──
+/target/
+/backend/
+*.qcow2
+*.iso
+*.img
+
+# ── Local Agent Workspace ──
+/.kilo/
+/AGENTS.md

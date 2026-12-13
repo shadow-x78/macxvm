@@ -1,18 +1,3 @@
-<a id="credits"></a>
-# الشكر
-
-تقف MacXVM على أكتاف من جعلوا تشغيل macOS على QEMU ممكنا أصلا. لا توزع أي برنامج من Apple، ولا برامج ثابتة، ولا محمل إقلاع، ولا مفاتيح، ولا تشغل إلا ما تقدمه أنت.
-
-- **[OSX-KVM](https://github.com/kholia/OSX-KVM)** ل *kholia*: الدليل وسكربت الإقلاع الأصليين لتشغيل macOS على QEMU/KVM، والمرجع الذي يتكيف معه ملف الوسائط.
-- **[ultimate-macOS-KVM](https://github.com/Coopydood/ultimate-macOS-KVM)** ل *Coopydood*: الدليل المصان الذي يحول سكربت الإقلاع إلى تثبيت كامل قابل للتكرار.
-- **[QEMU](https://www.qemu.org)**: المحاكي الذي يشغل الضيف.
-- **[OpenCore](https://github.com/acidanthera/OpenCorePkg)**: محمل الإقلاع الذي تستخدمه الأدلة، يثبته ويضبطه أنت.
-- **[Apple](https://www.apple.com)**: macOS وXcode وiOS، علامات تجارية لشركة Apple Inc.، لا يوزعها هذا المشروع ولا يقربه.
-
-‏MacXVM مشروع مفتوح المصدر مستقل، غير تابع لشركة Apple Inc. وغير معتمد منها.
-
----
-
 <div align="center">
 
 <a href="https://github.com/shadow-x78/macxvm">
@@ -21,11 +6,11 @@
 
 # MacXVM
 
-شغل ضيوف macOS خفيفين مع Xcode على مضيف Linux.
+تطبيقات macOS أصلية على Linux.
 
-[![الإصدار](https://img.shields.io/badge/version-0.10.9-007AFF?style=for-the-badge&logo=semver)](CHANGELOG.md)
-[![الترخيص](https://img.shields.io/badge/license-MIT-1D1D1F?style=for-the-badge)](LICENSE)
-![Go](https://img.shields.io/badge/go-1.22%2B-00ADD8?style=for-the-badge&logo=go)
+[![الإصدار](https://img.shields.io/badge/version-1.1.0-007AFF?style=for-the-badge&logo=semver)](CHANGELOG.md)
+[![الرخصة](https://img.shields.io/badge/license-Apache--2.0-1D1D1F?style=for-the-badge)](LICENSE)
+![Rust](https://img.shields.io/badge/rust-1.85%2B-76B900?style=for-the-badge&logo=rust)
 ![المنصة](https://img.shields.io/badge/platform-Linux%20x86__64-5E5CE6?style=for-the-badge&logo=linux)
 
 </div>
@@ -36,324 +21,321 @@
 
 <a href="README.md">🇬🇧 English</a> · <a href="README_AR.md">🇸🇦 العربية</a>
 
+**التوثيق:** [docs/README.md](docs/README.md) · **سجل التغييرات:** [CHANGELOG.md](CHANGELOG.md)
+
 ---
 
 ## فهرس المحتويات
 
-- [ما هذا؟](#what)
-- [قبل أن تبدأ](#before)
-- [التثبيت](#install)
-- [شغّل جهازك الأول](#first-machine)
-- [الأوامر التي ستستخدمها فعلا](#everyday)
-- [كيف يعمل](#how)
-- [ملف الوسائط](#args-file)
-- [ملفات الموارد](#profiles)
-- [السرعة](#speed)
-- [صور من التشغيل](#screenshots)
-- [الإطار القانوني والحدود](#legal)
-- [حل المشاكل](#troubleshooting)
-- [التوثيق](#documentation)
-- [بنية المشروع](#structure)
-- [المساهمة](#contributing)
-- [الترخيص](#license)
+- [نظرة عامة](#نظرة-عامة)
+- [المقارنة](#المقارنة)
+- [حالات الاستخدام](#حالات-الاستخدام)
+- [المزايا](#المزايا)
+- [المتطلبات](#المتطلبات)
+- [التثبيت](#التثبيت)
+- [الاستخدام](#الاستخدام)
+- [المعمارية](#المعمارية)
+- [هيكل المشروع](#هيكل-المشروع)
+- [الحزم](#الحزم)
+- [الحالة على القرص](#الحالة-على-القرص)
+- [الاختبار والأداء](#الاختبار-والأداء)
+- [الأسئلة الشائعة](#الأسئلة-الشائعة)
+- [التوثيق](#التوثيق)
+- [المساهمة](#المساهمة)
+- [الرخصة](#الرخصة)
+- [الإرث](#الإرث)
 
 ---
 
-<a id="what"></a>
-## ما هذا؟
+<a id="نظرة-عامة"></a>
+## نظرة عامة
 
-‏MacXVM أمر واحد يشغّل جهاز macOS افتراضي على حاسوب Linux، ثم يبني مشاريع Apple داخله.
+يشغّل MacXVM تطبيقات macOS الفردية كنوافذ Linux أصلية. ضيف
+[reims-vgpu](https://github.com/steelbrain/reims-vgpu) المثبّت يوفّر Metal عبر
+Vulkan على بطاقة NVIDIA؛ وdaemon لكل جهاز ظاهري يملك QMP وVNC وSSH؛ ومضيف
+نوافذ GTK4 يعرض نوافذ التطبيقات وسطح المكتب الكامل.
 
-تعطيه مضيف Linux فيه افتراض عتاد. ينشئ ضيف macOS، ويشغله تحت QEMU/KVM، ويفتح شاشة عندما تطلب ذلك، ويتيح لك تشغيل `xcodebuild` و`swift build` و`brew` وأي أمر آخر داخل الضيف من طرفية Linux.
+لا يُضمَّن أي شيء من Apple. أنت توفّر وسط تثبيت macOS وتلتزم بشروط Apple.
 
-```bash
-macxvm exec macos -- swift --version          # ينفذ أمرا داخل الضيف
-macxvm build --project . --scheme App         # يبني المشروع في مجلد المشروع
-```
+<a id="المقارنة"></a>
+## المقارنة
 
-الأداة ملف تنفيذي واحد ثابت حجمه نحو 8.5 ميغابايت. لا خادم ولا خدمة ولا عملية في الخلفية: QEMU يعمل فقط ما دام جهاز مشغلا.
+| الإمكانية | Quickemu | OSX-KVM | UTM | **MacXVM** |
+| :--- | :---: | :---: | :---: | :---: |
+| مضيف Linux | ✅ | ✅ | ❌ | ✅ |
+| سطح مكتب macOS كامل | ✅ | ✅ | ✅ | ✅ |
+| نافذة Linux لكل تطبيق macOS | ❌ | ❌ | ❌ | ✅ |
+| تطبيقات Metal عبر Vulkan على NVIDIA | ❌ | ⚠️ تمرير مباشر | ❌ | ✅ |
+| حافظة نصية في الاتجاهين | ⚠️ يدوي | ⚠️ يدوي | ✅ | ✅ |
+| مجلدات المضيف كمشاركات للضيف | ✅ 9p/virtiofs | ✅ virtiofs | ✅ | ✅ WebDAV |
+| إيقاف/استئناف عند الخمول واستعادة الانهيار | ❌ | ❌ | ⚠️ | ✅ |
+| تحديث ذاتي موقّع | ❌ | ❌ | ✅ | ✅ |
 
-> **اقرأ [الإطار القانوني والحدود](#legal) قبل التثبيت.** تشغيل macOS على عتاد لم تصنعه Apple مشكلة ترخيص لا مشكلة تقنية. لا توزع MacXVM أي برنامج من Apple؛ أنت تقدمه، وأنت مسؤول عن طريقة استخدامه.
+المقارنة محصورة في الإمكانات التي يستهدفها MacXVM. المشاريع الأخرى ممتازة
+كمشغّلات أجهزة ظاهرية عامة؛ أما MacXVM فهو تكامل سطح مكتب لكل تطبيق على
+مضيفي NVIDIA.
 
-<a id="before"></a>
-## قبل أن تبدأ
+<a id="حالات-الاستخدام"></a>
+## حالات الاستخدام
 
-تحتاج أربعة أشياء. يفحصها `macxvm doctor` كلها ويخبرك بما ينقص.
+- تشغيل Safari وXcode ومحاكي iOS وأدوات التصميم بجانب تطبيقات Linux.
+- بناء واختبار مشاريع macOS على المكتب نفسه الذي يحمل أدوات Linux.
+- حصر macOS داخل جهاز ظاهري مع استخدام تطبيقاته كنوافذ أصلية.
+- مشاركة مجلد أو الحافظة بين Linux وmacOS دون حزم RDP.
+- إعادة إنتاج سطح مكتب macOS والمثبّت والاستعادة داخل نافذة GTK واحدة.
 
-| ما تحتاجه | لماذا | افحصه بـ |
-|---|---|---|
-| مضيف Linux x86_64 فيه VT-x أو AMD-V | الضيف يعمل على معالج المضيف | `lscpu \| grep -i virtual` |
-| `/dev/kvm` يستطيع مستخدمك فتحه | بدونه يحاكي QEMU المعالج فيصبح الضيف بطيئا بلا فائدة | `ls -l /dev/kvm` |
-| ‏QEMU 6.0 أو أحدث | `qemu-system-x86_64` و`qemu-img` هما المحرك | `qemu-system-x86_64 --version` |
-| نحو 40 غيغابايت مساحة حرة | مثبت macOS نحو 1 غيغابايت، وقرص الضيف 64 غيغابايت، والباقي مساحة عمل | `df -h ~` |
+<a id="المزايا"></a>
+## المزايا
 
-```bash
-macxvm doctor
-```
+- **نوافذ تطبيقات بلا جذر** — نافذة GTK لكل نافذة macOS، مقصوصة من إطار
+  الضيف مع إعادة توجيه المؤشر ولوحة المفاتيح.
+- **سطح مكتب كامل** — نافذة واحدة لـSetup Assistant وFinder وSystem Settings
+  وRecovery.
+- **مكتبة تطبيقات** — فحص حزم مخزّن، تصنيف نظامي/مستخدم، تشغيل بمعرّف الحزمة،
+  أيقونات، اختصارات `.desktop` وتثبيت `.dmg`/`.pkg` بالنسخ.
+- **التكامل** — حافظة في الاتجاهين، مشاركات WebDAV محلية اختيارية عند
+  `~/MacXVM`، اختيار صوت PipeWire، وتمرير كاميرا V4L2 عبر USB.
+- **التشغيل** — ملكية daemon لـQMP/VNC/SSH، إيقاف/استئناف عند الخمول، تحديث
+  موقّع، تشخيصات منقّحة، تقارير bench/soak واستعادة المقابس الميتة.
+- **مسار NVIDIA** — Vulkan 1.3 و`/dev/udmabuf` و`vm.max_map_count` وبناء
+  reims-vgpu وQEMU وmetal2vulkan من إصدارات مثبّتة برقعات مقفلة.
+- **الهوية** — اسم عملية `MacXVM`، وأيقونة النافذة، ومدخل سطح المكتب، وسلّم
+  أيقونات hicolor كامل من أصول التصميم الموردة.
 
-كل سطر `[ok]` أو `[warn]`، والتحذير يذكر الأمر الذي يصلحه بالضبط. إن فشل فحص فتوقف هنا وأصلحه: لا شيء بعد هذه النقطة يعمل دون `/dev/kvm` وQEMU.
+<a id="المتطلبات"></a>
+## المتطلبات
 
-<a id="install"></a>
+- Linux x86_64 مع KVM و`/dev/kvm` و`/dev/udmabuf` ونواة 7.2 أو أحدث.
+- بطاقة NVIDIA مع برنامج Vulkan 1.3 يعمل؛ لا يُدّعى أي مسار عرض عبر المعالج.
+- `vm.max_map_count` لا يقل عن 1048576 لتشغيل reims-vgpu.
+- GTK4 وCMake وNinja وpkg-config وسلسلة أدوات C واعتماديات بناء reims-vgpu
+  (`glib`, `pixman`, `libslirp`, `libusb`, `spice`, `gnutls`, أدوات Vulkan).
+- وصول شبكي إلى إصدارات reims-vgpu وQEMU وmetal2vulkan المثبّتة عند أول بناء
+  للـbackend.
+- وسط تثبيت macOS تملك حق استخدامه.
+
+`macxvm doctor` يبلّغ عن الأعطال الدقيقة قبل إنشاء أي جهاز ظاهري.
+
+<a id="التثبيت"></a>
 ## التثبيت
 
-تحتاج Go 1.22 أو أحدث، لبناء الملف التنفيذي فقط. لا توجد حزمة جاهزة بعد.
+### الحزم
 
-```bash
-git clone https://github.com/shadow-x78/macxvm.git ~/MacXVM
-cd ~/MacXVM
+نزّل RPM أو DEB من [الإصدارات](https://github.com/shadow-x78/macxvm/releases):
 
-./scripts/install.sh          # يبني وينسخ macxvm إلى ‎~/.local/bin
-export PATH="$HOME/.local/bin:$PATH"
-macxvm version                # macxvm 0.10.3
+```sh
+sudo dnf install ./macxvm-1.1.0-1.x86_64.rpm
+sudo apt install ./macxvm_1.1.0_amd64.deb
 ```
 
-إن لم يكن `~/.local/bin` في `PATH` فأضف سطر `export` هذا إلى `~/.zshrc` أو `~/.bashrc`، وإلا فلن تجد الطرفية التالية الأمر.
+تثبّت الحزمة البرامج ومدخل سطح المكتب والأيقونات والتراخيص والوثائق الأصلية.
+لا يُضمَّن backend الرسومي؛ يُبنى من مصدر مثبّت عند الإعداد.
 
-تفضل إبقاءه في المستودع؟ `make build` يترك الملف التنفيذي في `./bin/macxvm`.
+### من المصدر
 
-<a id="first-machine"></a>
-## شغّل جهازك الأول
-
-هذا هو المسار كاملا بالترتيب. التثبيت هو الجزء الطويل: يقدّر مثبت Apple **من ساعة إلى خمس ساعات** على قرص افتراضي، ويعرض تقديره على الشاشة.
-
-```bash
-# 1. نزّل ملفات الإقلاع وأنشئ الجهاز (نحو 1 غيغابايت من التنزيل).
-macxvm image prepare macos --profile cli
-
-# 2. ثبّت macOS دون لمس الشاشة، حتى أول صفحة في Setup Assistant.
-macxvm autoinstall macos --yes --accept-license
+```sh
+git clone https://github.com/shadow-x78/macxvm
+cd macxvm
+cargo build --release --workspace
+make install
 ```
 
-الخطوة 2 تقود مثبت Recovery لـmacOS عنك: تمسح القرص المطابق، وتقبل الترخيص عند تمرير `--accept-license`، وتثبت، وتعيد الإقلاع، ثم **تتوقف عند أول صفحة في Setup Assistant**. لا تنشئ حسابا ولا تخزن كلمة مرور. ويتوقف الجري حين يصل المثبت إلى أول صفحة في Setup Assistant؛ و`--timeout MINUTES` يرفع الحد الافتراضي 240 دقيقة.
+أو شغّل البرامج من `target/release`. ثم ابنِ الـbackend المثبّت:
 
-```bash
-# 3. أكمل Setup Assistant بنفسك، في نافذة الشاشة.
-macxvm open macos
+```sh
+macxvm doctor
+macxvm backend build --yes
+macxvm backend verify
 ```
 
-في تلك النافذة اختر الدولة، وأنشئ حساب المدير المحلي (**اسم المستخدم يجب أن يكون `admin`**، وهو الافتراضي)، وتجاوز Apple ID إن لم ترده، ثم شغّل **إعدادات النظام › عام › المشاركة › تسجيل الدخول عن بعد**.
+<a id="الاستخدام"></a>
+## الاستخدام
 
-هذه الخطوة يدوية عن قصد: تلك الشاشات ملكك، لا ملك الأداة.
-
-```bash
-# 4. أعد الجهاز إلى MacXVM. سيسألك عن كلمة المرور التي وضعتها للتو.
-macxvm finish macos --password-stdin --apps
+```sh
+macxvm create mac --macos tahoe --start   # إنشاء الجهاز وتشغيله
+macxvm desktop mac                        # إكمال مثبّت macOS
+macxvm provision mac                      # مفتاح SSH وRemote Login وsudo والمراسل
+macxvm apps list --refresh                # فحص مكتبة تطبيقات الضيف
+macxvm apps open mac                      # نوافذ بلا جذر
+macxvm daemon start mac                   # الوسيط الذي يستخدمه desktop/apps/idle
+macxvm stop mac                           # إيقاف سليم
 ```
 
-اكتب كلمة المرور واضغط Enter؛ الإدخال مخفي، ولا تُكتب كلمة المرور في ملف ولا في سجل. تثبت هذه الخطوة مفتاح SSH وsudo، وتضبط الوضع الداكن وتعطّل النوم، وتخفف الجهاز، وتحوّله إلى العرض المدعوم، وتحذف التطبيقات التي وافقت على حذفها.
+`macxvm setup` يمشي مسار المضيف ← الـbackend ← الجهاز ← المثبّت ← التهيئة
+ويطبع الخطوة التالية. `macxvm auto mac --open` ينتظر SSH ثم يهيّئ ويشغّل
+الوسيط ويحدّث مكتبة التطبيقات ويفتح النوافذ.
 
-```bash
-# 5. استخدمه.
-macxvm start macos --vnc --wait
-macxvm exec macos -- sw_vers
-```
+المجالات الشائعة:
 
-إن نجح كل شيء فـ`sw_vers` يطبع إصدار macOS من داخل الضيف. أصبح لديك جهاز macOS يعمل، والباقي في هذه الصفحة مرجع.
-
-<details>
-<summary><b>لم تظهر شاشة، أو لم يبدأ المثبت</b></summary>
-<br>
-
-- يحتاج `macxvm open macos` إلى جهاز يعمل بـVNC. إن قال إنه يعمل بلا شاشة فشغّل `macxvm open macos --restart`.
-- تحتاج عارض VNC: `vncviewer` أو `gvncviewer` أو `remmina`. بدونه تطبع الأداة عنوان `127.0.0.1:59xx` لتفتحه بنفسك.
-- يرفض `autoinstall` العمل إن كان الجهاز قد تجاوز مرحلة التثبيت الجديد. هذا فحص أمان: لن يمسح تثبيتا قائما.
-- كل خطأ يُكتب على stderr برسالة تسمّي الأمر التالي. اقرأها قبل الإعادة.
-
-</details>
-
-<a id="everyday"></a>
-## الأوامر التي ستستخدمها فعلا
-
-| تريد أن | شغّل |
+| المجال | الأوامر |
 |---|---|
-| ترى أجهزتك | `macxvm list` |
-| تشغل جهازا بشاشة | `macxvm start NAME --vnc --wait` |
-| تحصل على طرفية داخله | `macxvm ssh NAME` |
-| تنفذ أمرا واحد بالداخل | `macxvm exec NAME -- CMD ...` |
-| تنسخ ملفا إلى الداخل أو الخارج | `macxvm cp ./file NAME:/Users/admin/file` |
-| تبني مشروع Xcode | `macxvm build --project . --scheme App` |
-| تشارك مجلدا في الاتجاهين | `macxvm share add NAME --host ~/code/proj` ثم `macxvm share sync NAME` |
-| تخفف الضيف | `macxvm slim NAME --level 1` |
-| توقفه | `macxvm stop NAME` |
-| تحذفه | `macxvm delete NAME --yes` |
+| المضيف/الـbackend | `doctor`, `setup`, `backend build\|verify\|notices`, `devices` |
+| الجهاز | `create`, `start`, `stop`, `status`, `logs`, `recover` |
+| التشغيل | `daemon start\|stop\|status`, `desktop`, `apps open\|list\|launch\|windows\|shortcut\|install` |
+| التكامل | `clipboard get\|set\|watch\|sync`, `share add\|remove\|show\|serve\|mount\|login`, `camera list\|attach\|detach`, `audio status\|gui` |
+| التفضيلات | `settings show\|set\|gui`, `usb` |
+| العمليات | `idle`, `bench`, `soak`, `accept`, `diagnose`, `update check\|apply` |
 
-القائمة الكاملة، علما بعلم، في [مرجع الأوامر](docs/COMMANDS_AR.md).
+المرجع الكامل: [docs/COMMANDS.md](docs/COMMANDS.md) · [العربية](docs/COMMANDS_AR.md).
 
-### استخدام جهاز كقالب
-
-بعد أن يعمل جهاز، يمكنك ختمه وإنشاء نسخ تكلف ثانية وبضعة مئات كيلوبايت بدل نسخة قرص كاملة.
-
-```bash
-macxvm stop macos
-macxvm base seal macos        # يعلّمه كأساس مختوم
-macxvm create dev --base macos
-macxvm start dev --vnc --wait
-```
-
-الأساس المختوم لا يُعدّل أبدا؛ وكل نسخة تحصل على طبقة قرص خاصة وNVRAM خاصة. ولجهاز مؤقت يختفي بعد أمر واحد:
-
-```bash
-macxvm run --from macos -- sh -c 'swift --version'
-```
-
-<a id="how"></a>
-## كيف يعمل
+<a id="المعمارية"></a>
+## المعمارية
 
 ```
-طرفيتك  ->  macxvm  ->  عملية QEMU/KVM  ->  ضيف macOS
-                |                              |
-                +---------- ssh وscp وrsync ----+
+نوافذ GTK4: manager / desktop / apps (macxvm-ui, macxvm-cli)
+        │ مقبس التحكم (JSON)          │ مقبس الإطارات (ترويسة RGBA + بكسلات)
+macxvm-daemon (لكل جهاز ظاهري يعمل)
+        │ QMP · VNC · SSH
+QEMU + reims-vgpu (مثبّت، يُبنى عند الإعداد)
+        │ Vulkan / NVDEC
+بطاقة NVIDIA
 ```
 
-- **مجلد الحالة** هو `~/.local/share/macxvm` (أو `$MACXVM_HOME`، أو `$XDG_DATA_HOME/macxvm`). يحمل مجلدا لكل جهاز، وأصول الإقلاع، ومفتاح SSH الذي تولده الأداة.
-- كل جهاز **مجلد** لا قاعدة بيانات: `config.json` و`disk.qcow2` و`nvram.fd` وملف الوسائط والسجلات. تستطيع نسخه أو فحصه أو حذفه.
-- تتكلم الأداة مع الضيف عبر **SSH إلى `127.0.0.1:<port>`** فقط، لا عبر بروتوكول خاص. كل ما تستطيع فعله بـ`ssh` يبقى متاحا بيدك.
-- **لا خادم.** `start` يشغل QEMU ويسجل معرّفه ومقبس QMP؛ و`status` يقرأهما؛ و`stop` يطلب إطفاء الضيف ثم يتصاعد فقط بعده.
+`macxvm-daemon` لكل جهاز ظاهري هو العميل الوحيد لـQMP/VNC/SSH. يعرض مقبس تحكم
+JSON ومقبس إطارات RGBA ثنائيًا وواجهة `org.macxvm.Daemon` على ناقل الجلسة؛
+ومضيف نوافذ GTK4 يقرأ الإطارات ويرسل الإدخال دون فتح مقابس QEMU. تعريف الجهاز
+يبقى لدى `reims-ctl`، والـbackend المثبّت يُبنى داخل دليل بيانات المستخدم.
 
-<a id="args-file"></a>
-### ملف الوسائط
+التفاصيل: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [العربية](docs/ARCHITECTURE_AR.md).
 
-لا تثبت MacXVM تعريف جهاز في الكود. تقرأ سطر أوامر QEMU الذي تقدمه، وتستبدل عددا قليلا من العناصر النائبة، وتشغل النتيجة. القالب الافتراضي في `resources/args-template.txt`؛ ويكتب لك `macxvm image prepare` واحدا.
+<a id="هيكل-المشروع"></a>
+## هيكل المشروع
 
-```bash
-qemu-system-x86_64 \
-  -accel kvm \
-  -cpu host \
-  -smp {{CPUS}} \
-  -m {{RAM_MIB}} \
-  -drive file={{DISK_IMG}},format=qcow2,{{DISK_OPTS}} \
-  -netdev {{NETDEV}} \
-  -device virtio-net-pci,netdev=net0,mac={{MAC}}
+```
+crates/
+  macxvm-backend/   المسارات والتثبيت والبيان والرقع وwrapper reims-ctl والإعدادات
+  macxvm-cli/       شجرة الأوامر وdoctor والتشخيص وسياسة الخمول وbench
+  macxvm-daemon/    وسيط الجهاز وبروتوكول التحكم/الإطارات وواجهة D-Bus
+  macxvm-guest/     SSH ومكتبة التطبيقات والحافظة والصوت والمثبّت وفحص Metal
+  macxvm-input/     مفردات keyval/evdev/QKeyCode والمؤشر
+  macxvm-qmp/       عميل QMP وبانيات أحداث الإدخال
+  macxvm-share/     خادم WebDAV محلي وسكربتات تركيب الضيف
+  macxvm-ui/        GTK4: manager وdesktop ونوافذ التطبيقات والإعدادات والصوت
+  macxvm-vnc/       عميل RFB ومخزن الإطارات
+  macxvm-window/    أوصاف النوافذ والهندسة
+  macxvm-xtask/     مهام البناء والتغليف والأرشيف والـbackend
+assets/logo/        البنر والبنر العربي والشعار ومعاينة المشاركة
+data/               مدخلات سطح المكتب والأيقونات ومواصفة RPM
+debian/             تحكم DEB وسكربتات الصيانة
+docs/               المعمارية والأوامر والترحيل وnative والإصدار والدعم
+patches/            رقع المنبع مقفلة بالبصمة
+third_party/        الإصدارات المثبّتة
 ```
 
-| العنصر النائب | القيمة |
-|-------------|-------|
-| `{{CPUS}}` | عدد المعالجات |
-| `{{CORES}}` | نصف المعالجات، وأقل شيء واحد |
-| `{{RAM_MIB}}` | الذاكرة بالميغابايت |
-| `{{DISK_IMG}}` | المسار المطلق للقرص |
-| `{{DISK_OPTS}}` | `cache=writeback`، أو `cache=unsafe` لجهاز مؤقت |
-| `{{NVRAM}}` | ملف NVRAM، عندما يملك الجهاز واحدا |
-| `{{ASSETS}}` | مجلد أصول الإقلاع |
-| `{{MAC}}` | عنوان MAC للجهاز |
-| `{{NETDEV}}` | تحويل منفذ SSH |
+<a id="الحزم"></a>
+## الحزم
 
-تضيف MacXVM الوسائط `-name` و`-pidfile` و`-qmp` و`-display` و`-vnc` بنفسها، فلا يجوز أن يحوي الملف عليها. احذف `-monitor stdio` من أي سكربت تنسخه من مكان آخر. القواعد الكاملة، بما فيها تكييف سكربت إقلاع قائم، في [docs/ARGS_FILE_AR.md](docs/ARGS_FILE_AR.md).
+```sh
+cargo xtask package --format rpm
+cargo xtask package --format deb
+cargo xtask package --format all
+cargo xtask source
+```
 
-<a id="profiles"></a>
-## ملفات الموارد
+تظهر المخرجات في `target/package/`.
 
-| الملف | المعالجات | الذاكرة | القرص | استخدمه لـ |
-|---|---|---|---|---|
-| `cli` (الافتراضي) | 6 | 12 غيغابايت | 64 غيغابايت | حزم Swift وHomebrew والسكربتات، وXcode إنثبته |
-| `xcode` | 4 | 8 غيغابايت | 100 غيغابايت | تثبيتات Xcode الكبيرة والمحاكيات |
+<a id="الحالة-على-القرص"></a>
+## الحالة على القرص
 
-هذه أحجام أجهزة منطقية، لا وعود بمساحة حرة داخل APFS ولا بسلاسة سطح المكتب الرسومي. غيرها بـ`--cpus` و`--ram` و`--disk` عند إنشاء جهاز، أو بـ`macxvm resize` وهو متوقف.
+```
+~/.local/share/reims-ctl/vms/<name>/   # دليل الجهاز لدى reims-ctl
+~/.local/share/macxvm/backend/<rev>/   # الـbackend المثبّت + البيان
+~/.local/share/macxvm/
+  logs/ diagnostics/ acceptance/ soak/ apps/ icons/ share/
+~/.config/macxvm/settings.json         # التفضيلات المحلية
+```
 
-<a id="speed"></a>
-## السرعة
+لا توجد اعتمادات Apple ولا تعريف جهاز داخل حالة MacXVM.
 
-| العملية | مقيسة على الجهاز الذي يبني هذا المشروع |
-|---|---|
-| `list` و`status` | 3 مللي ثانية |
-| الملف التنفيذي | 7,217,304 بايت مع Go 1.22، ثابت `linux/amd64` |
-| نسخة من أساس مختوم | أقل من ثانية، وبضعة مئات كيلوبايت على القرص |
-| التكلفة عند الخمول | لا تبقى أي عملية لـMacXVM حية |
+<a id="الاختبار-والأداء"></a>
+## الاختبار والأداء
 
-زمن الإقلاع يعتمد على ملف الوسائط وعلى قرصك؛ شغّل `scripts/bench.sh BASE` لقياس مضيفك. يحصل الضيف على سرعة المضيف لأن ملف الوسائط يفعّل `-accel kvm` ونموذج معالج المضيف وأقراص AHCI (فلا يوجد لدى macOS تعريف قرص virtio) وعرض Bochs الذي يقوده macOS بـ`AppleBochVGAFB`.
+بوابة العتاد تتطلب مضيف NVIDIA المرجعي وbackend مبنيًا وضيف macOS 26.4 أو
+أحدث. تغطي التثبيت والإقلاع وإعادة التشغيل وMetal وSafari وXcode ومحاكي iOS
+والبث (≥55 إطارًا/ث و≤50 مللي ثانية من الإدخال إلى الإطار) والحافظة
+والمشاركات والصوت والإيقاف/الاستئناف وإعادة تشغيل المضيف وWayland GNOME/KDE
+وX11 وNVDEC وsoak لأربع ساعات.
 
-<a id="screenshots"></a>
-## صور من التشغيل
+`macxvm accept` يشغّل مثلث Metal وفحص Xcode/Simulator وجولة WebDAV قراءة
+وكتابة؛ تبقى لقطة Metal HUD والفحوص البصرية يدوية.
+انظر [docs/NATIVE.md](docs/NATIVE.md) · [العربية](docs/NATIVE_AR.md).
 
-هذه أمثلة من تشغيل حقيقي، وليست وعدا بأن كل مرحلة ستبدو مثلها على مضيفك.
+<a id="الأسئلة-الشائعة"></a>
+## الأسئلة الشائعة
 
-![إقلاع Recovery](assets/screenshots/vm-recovery.png)
-![تقدم التثبيت](assets/screenshots/vm-install-progress.png)
-![Setup Assistant](assets/screenshots/vm-setup-assistant.png)
-![شاشة دخول Bochs](assets/screenshots/vm-bochs-login.jpg)
+**هل يشحن MacXVM نظام macOS؟**
+لا. لا يشحن أي برمجيات أو firmware أو محمّل إقلاع أو مثبّت أو مفاتيح من Apple.
+أنت توفّر وسط التثبيت وتلتزم بشروط Apple.
 
-<a id="legal"></a>
-## الإطار القانوني والحدود
+**أي بطاقات الرسوميات مدعومة؟**
+يستهدف التشغيل بطاقات NVIDIA مع Vulkan 1.3 و`/dev/udmabuf`. لا يوجد مسار
+عرض عبر المعالج.
 
-> ‏MacXVM مشروع مفتوح المصدر مستقل، غير تابع لشركة Apple Inc. وغير معتمد منها. macOS وXcode وiOS علامات تجارية لشركة Apple Inc. لا يوزع هذا المشروع أي برنامج من Apple؛ أنت تقدمه، وأنت مسؤول عن الالتزام بترخيص Apple.
+**Wayland أم X11؟**
+كلاهما. نوافذ GTK4 أصلية على Wayland وX11؛ وعرض الضيف قائم على الإطارات ولا
+يعتمد على مُركّب المضيف.
 
-1. **ترخيص Apple يسمح بـmacOS في جهاز افتراضي على عتاد من Apple فقط.** تشغيله تحت QEMU/KVM على حاسوب شخصي يخالف ذلك الترخيص، وقد أنفذته Apple في المحاكم. MacXVM مشغّل: لا يوزع برامج Apple ولا برامجها الثابتة ولا مفاتيحها ولا محمل إقلاعها، ولا يشغل إلا ما تقدمه أنت. البديل الملتزم هو جهاز Mac، أو Mac مستأجر في السحابة.
-2. **x86_64 فقط.** تدعم Apple أجهزة Intel حتى macOS 26، فالضيف محدود بـmacOS ≤ 26 وبإصدارات Xcode التي تعمل عليه. اختر الاثنين معا من ملاحظات إصدار Xcode؛ ولا تثبت هذه الأداة زوج إصدارات.
-3. **لا Metal ولا تسريع ثلاثي الأبعاد.** العرض المدعوم إطار Bochs يقوده `AppleBochVGAFB`. هو تعريف macOS حقيقي، لكنه ثنائي الأبعاد فقط: محاكي iOS وتطبيقات Metal يبقيان بطيئين. وتمرير بطاقة NVIDIA ليس مسارا مدعوما في macOS.
-4. **لا تحدّث macOS داخل الضيف.** تحديث النظام قد يكسر الإقلاع. ولهذا يعطّل التخفيف من المستوى 1 التحديثات التلقائية.
-5. **أنت تقدم أصول الإقلاع.** تعريف الجهاز ومحمل الإقلاع والبرامج الثابتة وصورة المثبت تأتي منك. يطبع `macxvm image link` مصادرها، ويجلبها `macxvm image prepare` إلى مجلد حالتك؛ ولا يُخزَّن شيء من Apple في هذا المستودع ولا في أي إصدار منه.
+**لماذا daemon؟**
+QEMU يخدم عميل QMP واحدًا. الوسيط يرتّب QMP وVNC وSSH كي لا تتنازع نوافذ سطح
+المكتب والتطبيقات وسياسة الخمول والأوامر والقياسات على المقابس.
 
-<a id="troubleshooting"></a>
-## حل المشاكل
+**أين مصادر الـbackend؟**
+reims-vgpu وQEMU وmetal2vulkan تُستنسخ وتُبنى من إصدارات مثبّتة عند
+`macxvm backend build`؛ ولا تُضمَّن في برنامج المضيف Apache-2.0.
+`macxvm backend notices` يطبع التزامات GPL/LGPL.
 
-| العَرَض | السبب | الإصلاح |
-|---|---|---|
-| `macxvm: /dev/kvm is not readable` | مستخدمك ليس في مجموعة `kvm` | `sudo usermod -aG kvm $USER` ثم اخرج وادخل من جديد |
-| الضيف بطيء جدا | لم يختر QEMU تسريع KVM | أضف `-accel kvm` إلى ملف الوسائط؛ و`macxvm doctor` يبلغ عن ذلك |
-| الشاشة تبقى سوداء | لا عرض للضيف، أو العارض غير مثبت | `macxvm open macos --restart` |
-| `the destination has no migration plan` | أُلغي ترحيل قبل وصول الخطة | أعد `macxvm migrate NAME --to USER@HOST --check` |
-| `autoinstall` يرفض العمل | الجهاز تجاوز مرحلة التثبيت الجديد | لن يمسح تثبيتا قائما؛ أنشئ جهازا جديدا |
-| `permission denied (publickey)` عبر SSH | تسجيل الدخول عن بعد متوقف في الضيف | شغّله في الضيف ثم `macxvm ssh-key --install NAME` |
+**هل أستطيع استخدام جهاز AMD/VFIO قديم؟**
+لا. تنفيذ Go/AMD-VFIO المؤرشف عند وسم `legacy-go-final`؛ أقراص أجهزته غير
+قابلة للتحويل إلى تشغيل reims-vgpu.
 
-المزيد، مع مخرجات كل أمر بالضبط، في [docs/TROUBLESHOOTING_AR.md](docs/TROUBLESHOOTING_AR.md).
-
-<a id="documentation"></a>
+<a id="التوثيق"></a>
 ## التوثيق
 
-| المستند | ما يجيب عنه |
-|---|---|
-| [INSTALLATION_AR.md](docs/INSTALLATION_AR.md) | المتطلبات والبناء ومجلد الحالة وكيف تحذف كل شيء |
-| [COMMANDS_AR.md](docs/COMMANDS_AR.md) | كل أمر وكل علم |
-| [BUILDING_AR.md](docs/BUILDING_AR.md) | ملف المشروع ومسار البناء والبناء المؤقت |
-| [ARGS_FILE_AR.md](docs/ARGS_FILE_AR.md) | تعريف الجهاز بالتفصيل |
-| [GPU_AR.md](docs/GPU_AR.md) | العرض وتعريف macOS الحقيقي وحدود التمرير |
-| [SLIM_AR.md](docs/SLIM_AR.md) | ما يغيّره كل مستوى تخفيف وكيف تتراجع عنه |
-| [ARCHITECTURE_AR.md](docs/ARCHITECTURE_AR.md) | الحزم ودورة الحياة وتخطيط الحالة |
-| [TROUBLESHOOTING_AR.md](docs/TROUBLESHOOTING_AR.md) | الأعطال الشائعة وإصلاحاتها بالضبط |
-| [DECISIONS.md](docs/DECISIONS.md) | كل انحراف متعمد وسببه |
+| الوثيقة | English | العربية |
+| --- | --- | --- |
+| الفهرس | [docs/README.md](docs/README.md) | [docs/README_AR.md](docs/README_AR.md) |
+| المعمارية | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | [docs/ARCHITECTURE_AR.md](docs/ARCHITECTURE_AR.md) |
+| الأوامر | [docs/COMMANDS.md](docs/COMMANDS.md) | [docs/COMMANDS_AR.md](docs/COMMANDS_AR.md) |
+| الترحيل | [docs/MIGRATION.md](docs/MIGRATION.md) | [docs/MIGRATION_AR.md](docs/MIGRATION_AR.md) |
+| التشغيل الأصلي | [docs/NATIVE.md](docs/NATIVE.md) | [docs/NATIVE_AR.md](docs/NATIVE_AR.md) |
+| الإصدار | [docs/RELEASE.md](docs/RELEASE.md) | [docs/RELEASE_AR.md](docs/RELEASE_AR.md) |
+| حل المشكلات | [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) | [docs/TROUBLESHOOTING_AR.md](docs/TROUBLESHOOTING_AR.md) |
 
-كل مستند موجود بالإنجليزية وبالعربية، و[README الإنجليزي](README.md) يقابل هذه الصفحة.
-
-<a id="structure"></a>
-## بنية المشروع
-
-```
-macxvm/
-├── cmd/macxvm/        نقطة الدخول
-├── internal/          حزمة لكل مجال (config وstore وqemu وsshx وcmds ...)
-├── resources/         قوالب الوسائط وسكربتات الضيف
-├── scripts/           التثبيت والقياس وفحوص الأسلوب
-├── docs/              الأدلة بالإنجليزية والعربية
-├── driver/            حزمة امتداد النواة MXGPU (تجريبية)
-├── assets/            الشعار وصور التشغيل
-└── Makefile           بناء واختبار وتثبيت وتنظيف
-```
-
-الخريطة المفصلة في [ARCHITECTURE_AR.md](docs/ARCHITECTURE_AR.md).
-
-<a id="contributing"></a>
+<a id="المساهمة"></a>
 ## المساهمة
 
-1. اعمل fork للمستودع وأنشئ فرعا: `feature/` أو `fix/` أو `docs/` أو `chore/`.
-2. أبقِ `go vet ./...` و`go test ./...` و`make build` خضراء، وأبقِ رؤوس الملفات والتنسيق كما هي.
-3. أضف سطرا في `CHANGELOG.md`.
-4. اكتب الارتباط بالصيغة `macxvm | vX.Y.Z | type: description` وافتح طلب سحب إلى `main`.
+اقرأ [CONTRIBUTING.md](CONTRIBUTING.md). قبل طلب السحب:
 
-اقرأ [CONTRIBUTING.md](CONTRIBUTING.md) و[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md). وأبلغ عن المشاكل عبر [GitHub Issues](https://github.com/shadow-x78/macxvm/issues).
+```sh
+make check
+```
 
-<a id="license"></a>
-## الترخيص
+يشغّل هذا التنسيق وclippy مع رفض التحذيرات واختبارات الـworkspace وقفل بصمات
+الرقع وتجربة بناء الـbackend. تتبع الالتزامات نمط الإصدار في هذا المستودع:
 
-موزع تحت [ترخيص MIT](LICENSE).
+```
+macxvm | v1.1.0 | fix: keep the VNC socket owner-only
+```
 
----
+بلاغات الأمان: [SECURITY.md](SECURITY.md).
 
-<div align="center">
+<a id="الرخصة"></a>
+## الرخصة
 
-بُني بواسطة <a href="https://github.com/shadow-x78">shadow-x78</a> ·
-[سجل التغييرات](CHANGELOG.md) ·
-[الأمان](SECURITY.md)
+برنامج المضيف Apache-2.0 (انظر [LICENSE](LICENSE) و[NOTICE](NOTICE)).
+reims-vgpu وQEMU وmetal2vulkan برامج GPL/LGPL منفصلة تُبنى من مصدر مثبّت ولا
+تُربط أو تُشحن مع برنامج المضيف Apache-2.0. انظر
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) و`macxvm backend notices`.
 
-<sub>&copy; 2026 MacXVM</sub>
+مراسل النوافذ مشتق من كود ضيف WSM تحت Apache-2.0؛ الاعتماد محفوظ في
+[NOTICE](NOTICE) وفي مراسل JXA.
 
-</div>
+Apple وmacOS وMetal وXcode وSimulator علامات تجارية لشركة Apple Inc.
+MacXVM مستقل وغير معتمد من Apple.
+
+<a id="الإرث"></a>
+## الإرث
+
+تنفيذ Go/AMD-VFIO مؤرشف عند وسم `legacy-go-final`. مصادره ووثائقه وسجل تغييراته
+وسياسة أمنه ودليل مساهمته قابلة للاستعادة من ذلك الوسم؛ ونسخ الوثائق في
+[docs/legacy-go/](docs/legacy-go/).

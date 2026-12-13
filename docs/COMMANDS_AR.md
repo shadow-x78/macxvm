@@ -1,208 +1,113 @@
-# مرجع الأوامر
+# الأوامر
 
-كل أوامر `macxvm` مع الأعلام التي تقبلها. صفحة [README](../README_AR.md)
-تعرض الأوامر القليلة التي ستستخدمها فعلا؛ هذه الصفحة هي المرجع.
+تقبل جميع الأوامر `--backend PATH` لاستخدام شجرة backend مبنية مسبقًا بدلًا من
+`~/.local/share/macxvm/backend/current`.
 
-اكتب `macxvm <command> --help` لتعني المعلومات نفسها من الأداة نفسها،
-و`macxvm` وحدها لقائمة الأوامر المجمّعة.
+## host وbackend
 
----
+| الأمر | الغرض |
+|---|---|
+| `macxvm doctor [--json]` | Kernel وKVM وudmabuf وعدد map وVulkan/NVIDIA ومجموعة kvm والجلسة والقرص وreims-ctl وbackend وتبعيات البناء. |
+| `macxvm setup [--name mac]` | فحص host → backend → VM → installer → provisioning؛ ويطبع الخطوة التالية. |
+| `macxvm backend build --yes [--force] [--source DIR] [--skip-qemu] [--dry-run]` | استنساخ backend المثبّت وتطبيق الرقع وبناؤه ونشره. |
+| `macxvm backend verify` | تجزئات manifest، وreims-ctl doctor/gpus، وجهاز QEMU، وVulkan. |
+| `macxvm backend adopt PATH` | كتابة manifest لbackend مبني محليًا وتوجيه `current` إليه. |
+| `macxvm backend notices` | التزامات GPL/LGPL الخاصة بالإصدارات المثبّتة. |
+| `macxvm devices NAME` | إعدادات GPU والشاشة والصوت والشبكة وUSB والقرص النشطة. |
 
-## المحتويات
-
-- [الأجهزة](#الأجهزة)
-- [أصول الإقلاع](#الأصول)
-- [الضيف](#الضيف)
-- [المشاريع](#المشاريع)
-- [المضيف](#المضيف)
-- [رموز الخروج](#رموز-الخروج)
-
----
-
-<a id="الأجهزة"></a>
-## الأجهزة
-
-| الأمر | ما يفعله |
-|-------|----------|
-| `macxvm create NAME (--base BASE \| --args-file FILE)` | يسجل جهازا افتراضيا |
-| `macxvm list [--json]` | يعرض الأجهزة المسجلة |
-| `macxvm status NAME [--json]` | يعرض حالة جهاز |
-| `macxvm start NAME [--display install\|daily\|recovery] [--vnc] [--wait] [--force]` | يشغل الجهاز |
-| `macxvm stop NAME [--force] [--timeout SECONDS]` | يوقف الجهاز |
-| `macxvm open NAME [--restart]` | يفتح شاشة VNC على الواجهة المحلية دون انتظار SSH |
-| `macxvm resize NAME [--cpus N] [--ram SIZE] [--disk GiB] [--force]` | يغير موارد جهاز متوقف؛ والقرص يكبر فقط |
-| `macxvm autoinstall NAME --yes [--accept-license] [--timeout MINUTES]` | يثبت macOS عبر Recovery ويتوقف عند أول صفحة في Setup Assistant |
-| `macxvm finish NAME [--password-stdin] [--apps] [--keep APP ...] [--seal]` | بعد Setup Assistant: مفتاح SSH وsudo والوضع الداكن والتخفيف والعرض، وختم اختياري |
-| `macxvm optimize NAME [--check] [--width N] [--height N]` | يحوّل جهازا متوقفا إلى عرض Bochs |
-| `macxvm accel NAME [--check] [--apply] [--re] [--json]` | يقارن الجهاز بالأجهزة التي يقودها macOS أصلا |
-| `macxvm gpu [NAME] [--status] [--json]` | يعرض حالة GPU للمضيف أو لجهاز |
-| `macxvm migrate NAME --to USER@HOST [--check\|--live] [--dest NAME]` | يفحص ترحيل جهاز أو ينفّذه |
-| `macxvm migrate NAME --cancel` | يلغي ترحيل جار |
-| `macxvm delete NAME [--yes]` | يحذف جهازا |
-| `macxvm clone SRC DST [--full]` | ينسخ جهازا؛ copa افتراضيا كطبقة فوق أساس ختم |
-| `macxvm compact NAME` | يضغط قرص جهاز متوقف |
-| `macxvm prune [--all]` | يحذف بقايا الأجهزة المؤقتة |
-
-### إنشاء جهاز
-
-```bash
-macxvm create NAME --base BASE
-macxvm create NAME --args-file FILE [--assets DIR] [--nvram-template FILE]
-```
-
-`--base` و`--args-file` هما الطريقتان لوصف جهاز، ولا تُجمعان مع الأعلام التي
-تغيّر عتاد الجهاز: `--cpus` و`--ram` و`--disk` و`--profile` و`--cpu`
-و`--gpu-backend` و`--gpu` و`--audio` و`--host-gpu` وغيرها. نسخة من أساس
-ترث عتاد الأساس.
-
-| العلم | المعنى |
-|-------|--------|
-| `--profile cli\|xcode` | ملف الموارد: `cli` هو 6 vCPU و12 غيغابايت وقرص 64 غيغابايت، و`xcode` هو 4 vCPU و8 غيغابايت وقرص 100 غيغابايت |
-| `--cpus N` | عدد المعالجات الافتراضية |
-| `--ram SIZE` | الذاكرة بلاحقة: `8G` أو `12GiB` أو `16384M` |
-| `--disk GiB` | حجم القرص المنطقي |
-| `--user NAME` | المدير المحلي في الضيف، و`admin` افتراضيا |
-| `--cpu MODEL` | نموذج المعالج في الضيف، و`skylake` افتراضيا |
-| `--macos-version V` | إصدار macOS، يؤخذ من الأصول إن لم يُمرَّر |
-| `--replace` | يستبدل جهازا متوقفا بنفس الاسم |
-| `--force` | يتجاوز حدود المضيف؛ ولا يستبدل جهازا موجودا أبدا |
-
-### GPU والعرض
-
-هذه هي الأوامر التجريبية التي تعطي الضيف بطاقة رسوميات حقيقية.
-
-```bash
-macxvm gpu                                      # المضيف: IOMMU والبطاقات والعرض
-macxvm gpu NAME                                 # جهاز: التعريف والkext والجاهزية
-macxvm gpu NAME --status                        # نفس ذلك، بتقرير قصير
-macxvm gpu NAME --passthrough                   # ما يحتاجه المضيف لتمرير بطاقة
-macxvm gpu NAME --enable-iommu                  # يشغل VT-d في سطر أوامر النواة
-macxvm gpu --prepare-vfio --gpu BDF --audio BDF --host-gpu BDF --accept-host-changes
-macxvm gpu --unbind-vfio --gpu BDF --restore-host
-macxvm gpu NAME --install-driver PACKAGE --accept-driver-changes
-macxvm gpu NAME --remove-driver
-macxvm gpu NAME --recover
-```
-
-التفاصيل والأرقام المقيسة وحدود التمرير في [GPU.md](GPU_AR.md).
-
-### حزمة التعريف
-
-```bash
-macxvm driver verify PACKAGE         # يفحص التوقيع والبصمات
-macxvm driver info PACKAGE [--json]   # يعرض محتوى الحزمة
-macxvm driver build --builder USER@HOST
-```
-
-الصيغة وجذور الثقة وبناء الحزمة في [DRIVER.md](DRIVER_AR.md).
-
-<a id="الأصول"></a>
-## أصول الإقلاع
-
-| الأمر | ما يفعله |
-|-------|----------|
-| `macxvm image link` | يعرض مصادر أصول الإقلاع دون تنزيل شيء |
-| `macxvm image prepare NAME [--macos VERSION] [--profile cli\|xcode]` | يجلب أصول الإقلاع ويسجل الجهاز |
-
-```bash
-macxvm image prepare macos --profile cli
-```
-
-تنزّل الأداة نحو 1 غيغابايت إلى مجلد الحالة: مثبت macOS من خدمة الاسترجاع
-لـApple، ومحمل الإقلاع OpenCore، والبرامج الثابتة لـQEMU. كل ملف يُفحص
-مقابل بصمة بيانه قبل استخدامه، ولا يُخزَّن شيء من Apple في هذا المستودع.
-
-أسماء macOS المدعومة: `high-sierra` و`mojave` و`catalina` و`big-sur` و
-`monterey` و`ventura` و`sonoma` و`sequoia` و`tahoe`.
-
-<a id="الضيف"></a>
-## الضيف
-
-| الأمر | ما يفعله |
-|-------|----------|
-| `macxvm ssh NAME` | جلسة SSH تفاعلية |
-| `macxvm ssh-key [--install NAME]` | يعرض مفتاح SSH أو يثبته في ضيف |
-| `macxvm exec NAME -- CMD ...` | ينفّذ أمرا؛ و码코드 الخروج يُمرَّر كما هو |
-| `macxvm cp SRC DST` | ينسخ ملفات؛ ومسار الضيف بصيغة `NAME:/path` |
-| `macxvm share add NAME --host DIR [--guest DIR]` | يشارك مجلدا بين المضيف والضيف |
-| `macxvm share list NAME` | يعرض المجلدات المشاركة |
-| `macxvm share sync NAME [--id ID] [--watch]` | ينسخ في الاتجاهين ويبقي أحدث ملف |
-| `macxvm share push NAME [--id ID] [--delete]` | ينسخ مجلد المضيف إلى الضيف |
-| `macxvm share pull NAME [--id ID] [--delete]` | ينسخ مجلد الضيف إلى المضيف |
-| `macxvm share remove NAME --id ID` | يوقف المشاركة ويحتفظ بالملفات |
-| `macxvm slim NAME [--level 1\|2\|3] [--keep APP ...] [--dry-run] [--yes] [--measure] [--restore]` | يخفّف الجهاز |
-| `macxvm apps list NAME` | يعرض تطبيقات الضيف |
-| `macxvm apps remove NAME --set default [--dry-run] [--yes]` | يحذف التطبيقات المسموح بها |
-| `macxvm tools install NAME clt\|brew` | يثبت أدوات سطر الأوامر أو Homebrew |
-| `macxvm tools brew NAME PKG ...` | يثبت حزم Homebrew |
-| `macxvm tools list NAME` | يعرض الأدوات المثبتة |
-| `macxvm xcode install NAME --xip PATH [--platform iOS]` | يثبت Xcode |
-| `macxvm xcode clean NAME` | يحذف ذاكرة Xcode المؤقتة |
-
-```bash
-macxvm exec macos -- swift --version
-macxvm exec macos -- sh -c 'cd /tmp && ls'
-macxvm cp ./local.txt macos:/Users/admin/remote.txt
-macxvm cp macos:/Users/admin/remote.txt ./local.txt
-```
-
-المزامنة في الاتجاهين تحتفظ بأحدث ملف من الاثنين ولا تحذف أي ملف، لأن الملف
-الذي لا يملكه طرف قد يكون ملفا جديدا عند الطرف الآخر. لا يُنسخ الحذف إلا
-عند تشغيل `push` أو `pull` مع `--delete`.
-
-<a id="المشاريع"></a>
-## المشاريع
-
-| الأمر | ما يفعله |
-|-------|----------|
-| `macxvm init [--profile P] [--force]` | يكتب ملف `macxvm.json` في مجلد المشروع |
-| `macxvm up` | ينشئ جهاز المشروع ويشغله |
-| `macxvm down [--delete] [--yes]` | يوقف جهاز المشروع |
-| `macxvm build [--vm NAME] [--project DIR] [--scheme S] [--configuration Debug\|Release] [--destination D] [--ephemeral --from BASE] [--keep] [--fetch REMOTE=LOCAL] [--jobs N] [-- ARGS]` | يبني مشروعا في ضيف |
-| `macxvm run --from BASE [--cpus N] [--ram SIZE] [--project DIR] [--fetch REMOTE=LOCAL] [--keep] -- CMD ...` | ينفّذ أمرا في جهاز مؤقت |
-
-```bash
-macxvm init --profile cli
-macxvm up
-macxvm build --scheme MyApp
-macxvm down --delete --yes
-```
-
-ملف المشروع ومسار البناء في [BUILDING.md](BUILDING_AR.md).
-
-<a id="المضيف"></a>
-## المضيف
-
-| الأمر | ما يفعله |
-|-------|----------|
-| `macxvm doctor` | يفحص إن كان هذا المضيف يستطيع تشغيل ضيوف macOS |
-| `macxvm version` | يعرض إصدار macxvm |
-| `macxvm completion bash\|zsh` | يطبع نص إكمال الأوامر |
-
-```bash
+```sh
 macxvm doctor
-macxvm completion zsh > ~/.zsh/completions/_macxvm
+macxvm backend build --yes
+macxvm backend verify
 ```
 
-<a id="رموز-الخروج"></a>
-## رموز الخروج
+## دورة حياة VM
 
-| الرمز | المعنى |
-|-------|--------|
-| 0 | نجاح |
-| 1 | خطأ |
-| 2 | استخدام خاطئ |
-| 3 | غير موجود |
-| 4 | يعمل بالفعل |
-| 5 | لا يعمل |
-| 6 | مضيف غير مدعوم |
-| 7 | انتهاء المهلة |
-| 8 | ملف وسائط غير صالح |
-| 9 | عدم تطابق الملف التعريفي أو الأدوات |
+| الأمر | الغرض |
+|---|---|
+| `macxvm create NAME [--macos VERSION] [--cpus N] [--memory SIZE] [--disk-size SIZE] [--ssh-port PORT] [--gpu N] [--displays N] [--resolution WxH] [--audio] [--network] [--mac MAC] [--start] [--no-vnc]` | إنشاء VM وإضافة مقبس VNC بلا واجهة. |
+| `macxvm start NAME` | التشغيل عبر reims-ctl. |
+| `macxvm stop NAME [--force]` | إيقاف سلس عبر daemon أو reims-ctl. |
+| `macxvm status` | سرد أجهزة VM الخاصة بـreims-ctl. |
+| `macxvm logs NAME [--serial] [--lines N]` | متابعة سجل QEMU أو السجل التسلسلي. |
+| `macxvm recover NAME [--json]` | إزالة مقابس QMP/VNC/daemon وملفات pid القديمة بعد انهيار. |
 
-كل رسالة خطأ على stderr تسمّي الأمر الذي يصلحها.
+يختار `create` منفذ SSH حرًا على loopback ما لم يعطّله `--ssh-port 0`.
 
----
+## وقت التشغيل
 
-كل مستند في هذا المشروع موجود بالإنجليزية وبالعربية: [المرجع
-العربي](COMMANDS_AR.md) يقابل هذه الصفحة.
+| الأمر | الغرض |
+|---|---|
+| `macxvm daemon start NAME [--ssh-user USER] [--key PATH]` | تشغيل الوسيط الخاص بكل VM. |
+| `macxvm auto NAME [--ssh-user USER] [--guest-user USER] [--open]` | انتظار SSH، ثم provisioning، ثم تشغيل daemon، وتحديث مكتبة التطبيقات، وفتح نوافذ التطبيقات اختياريًا. |
+| `macxvm daemon status NAME` | الاستعلام من الوسيط. |
+| `macxvm daemon stop NAME` | إيقاف الوسيط دون إيقاف QEMU. |
+| `macxvm desktop NAME [--ssh-user USER] [--key PATH]` | نافذة GTK لسطح المكتب الكامل (installer/Finder/recovery). |
+| `macxvm apps open NAME` | نوافذ rootless لكل نافذة تطبيق في guest. |
+| `macxvm apps list [--refresh]` | مكتبة التطبيقات المخزّنة مؤقتًا؛ `--refresh` يعيد الفحص. |
+| `macxvm apps launch BUNDLE` | التشغيل عبر bundle ID والإبلاغ عن نافذة مفقودة. |
+| `macxvm apps windows` | قائمة نوافذ guest. |
+| `macxvm apps shortcut BUNDLE` | كتابة اختصار `.desktop` وأيقونة PNG مخزّنة مؤقتًا. |
+| `macxvm apps install FILE.dmg\|.pkg` | نسخ installer إلى guest، ثم `hdiutil`/`installer`. |
+| `macxvm provision NAME [--ssh-user USER] [--key PATH] [--guest-user USER] [--password PW] [--create-user] [--auto-login]` | المفتاح، وRemote Login، وsudo، وsleep، وbackdrop، وJXA reporter. |
+| `macxvm ssh-key [--path PATH]` | إنشاء/طباعة مفتاح Ed25519 الخاص بـMacXVM. |
+| `macxvm pause NAME` / `macxvm resume NAME` | أمرا QMP `stop`/`cont` عبر الوسيط. |
+| `macxvm idle NAME [--pause-after S] [--stop-after S] [--interval S]` | الإيقاف المؤقت عند عدم فتح أي نافذة تطبيق؛ تُعدّ أعطال installer/reporter نشاطًا. |
+
+تحتاج أوامر daemon وdesktop/app إلى تشغيل VM. يبدأ `desktop` و`apps open`
+الـdaemon عند الطلب. يمكن فحص واجهة التحكم D-Bus باستخدام
+`busctl --user introspect org.macxvm.Daemon /org/macxvm/Daemon`.
+
+## التكامل
+
+| الأمر | الغرض |
+|---|---|
+| `macxvm clipboard get\|set\|watch\|sync` | نص عادي (1 MiB) عبر `pbpaste`/`pbcopy`؛ يستخدم `sync` الأمر `wl-clipboard` أو `xclip` مع كتم الحلقة. |
+| `macxvm share add PATH [--name NAME] [--readonly] [--port N]` | إدراج دليل host في WebDAV على loopback. |
+| `macxvm share show` / `remove NAME` | إدارة المشاركات. |
+| `macxvm share serve` | تقديم كل المشاركات على loopback وطباعة أوامر guest. |
+| `macxvm share mount NAME` | تثبيت كل مشاركة عند `~/MacXVM/<name>` عبر `10.0.2.2`. |
+| `macxvm share login NAME` | تثبيت LaunchAgent في guest يثبّت المشاركات عند تسجيل الدخول. |
+| `macxvm camera list` / `attach NAME --device videoN` / `detach ...` | تمرير V4L2 عبر USB عند الطلب. |
+| `macxvm audio status` | أجهزة الإخراج/الإدخال في guest. |
+| `macxvm audio gui` | sink/source الافتراضي لـPipeWire/PulseAudio في host. |
+| `macxvm settings show NAME` | التفضيلات المحلية وإعدادات reims-ctl. |
+| `macxvm settings set NAME ...` | التفضيلات المحلية وموارد/أجهزة reims-ctl. |
+| `macxvm settings gui` | نافذة إعدادات GTK. |
+| `macxvm usb [NAME] [--add DEVICE] [--remove DEVICE]` | تمرير USB عبر reims-ctl. |
+
+تشمل الإعدادات المحلية `--pause-idle` و`--idle-pause` و`--idle-stop`
+و`--start-at-login` و`--modifier command|windows`. وتشمل إعدادات reims-ctl وحدات
+CPU والذاكرة والدقة وGPU والشاشات والصوت وbackend الصوت ومتحكم القرص والشبكة
+وMAC ومنفذ SSH وborderless والتقاط الصور والسجلات ومستوى السجل ومهلة الإيقاف
+وبيئة QEMU والوسائط الإضافية. تنطبق أعلام الصوت والسجل على VM قيد التشغيل؛ ولا
+تُخزَّن كتفضيلات محلية.
+
+## العمليات
+
+| الأمر | الغرض |
+|---|---|
+| `macxvm bench NAME [--seconds N] [--json]` | معدل الإطارات وزمن الاستجابة من الإدخال إلى الإطار عبر daemon. |
+| `macxvm soak NAME [--minutes N] [--json]` | تقرير استقرار ضمن `~/.local/share/macxvm/soak/`. |
+| `macxvm accept NAME [--perf-seconds N] [--soak-minutes N] [--app BUNDLE] [--json]` | فحوص قبول العتاد وتقرير JSON. |
+| `macxvm diagnose [--name NAME] [--ssh-user USER] [--key PATH] [--output DIR] [--json]` | أرشيف تشخيصي منقّح. |
+| `macxvm update check MANIFEST --public-key KEY` | التحقق من manifest تحديث موقّع. |
+| `macxvm update apply MANIFEST --public-key KEY --yes` | التحقق والتنزيل وفحص التجزئة واستبدال الملف التنفيذي؛ يرفض العمل عند وجود VM/daemon قيد التشغيل. |
+
+## أمثلة
+
+```sh
+macxvm create mac --macos tahoe --start
+macxvm desktop mac
+macxvm provision mac
+macxvm apps open mac
+macxvm bench mac --seconds 10
+macxvm accept mac --perf-seconds 10 --json
+macxvm share add ~/Documents --name docs --readonly
+macxvm share serve
+macxvm share mount mac
+macxvm diagnose --name mac
+```
+
+الصيغة `macxvm apps --name mac open` هي صيغة الخيار قبل الأمر الفرعي التي
+يستخدمها manager ومدخلات `.desktop`.

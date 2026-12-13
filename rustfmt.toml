@@ -1,0 +1,10 @@
+# ─────────────────────────────────────────────
+# MacXVM - Rustfmt Configuration
+# https://github.com/shadow-x78/macxvm
+# ─────────────────────────────────────────────
+
+# ── Formatting ──
+edition = "2021"
+max_width = 100
+tab_spaces = 4
+use_small_heuristics = "Default"

@@ -1,11 +1,10 @@
 # ─────────────────────────────────────────────
-# MacXVM - Release Workflow (MIT)
+# MacXVM - Release
 # https://github.com/shadow-x78/macxvm
 # ─────────────────────────────────────────────
 
 name: release
 
-# ── Triggers ──
 on:
   push:
     tags:
@@ -13,25 +12,22 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'the tag to publish, for example v0.10.6'
+        description: 'the tag to publish, for example v0.1.0'
         required: true
 
-# ── Permissions ──
 permissions:
   contents: write
 
-# ── Jobs ──
 jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
-      - uses: actions/setup-go@v7
-        with:
-          go-version-file: go.mod
-          cache-dependency-path: go.mod
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y libgtk-4-dev rpm binutils
 
       - name: Resolve the tag
         id: tag
@@ -48,81 +44,57 @@ jobs:
           {
             echo "tag=$tag"
             echo "version=${tag#v}"
-            echo "binary=macxvm-$tag-linux-amd64"
           } >>"$GITHUB_OUTPUT"
 
-      - name: Check the version of the tree
+      - name: Check the tree version
         run: |
-          tag="${{ steps.tag.outputs.tag }}"
           version="${{ steps.tag.outputs.version }}"
-          declared="$(grep -o 'var Version = "[^"]*"' internal/cmds/cmds.go | sed 's/.*"\(.*\)"/\1/')"
+          declared="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
           if [ "$declared" != "$version" ]; then
             echo "the tree declares $declared and the tag says $version" >&2
             exit 1
           fi
-          if ! git merge-base --is-ancestor "$tag" HEAD; then
-            echo "the tag $tag is not in the history of the checked out commit" >&2
-            exit 1
-          fi
-          echo "the tree declares $declared, the same as the tag"
+          git merge-base --is-ancestor "${{ steps.tag.outputs.tag }}" HEAD
 
-      - name: Build the release binary
+      - name: Build source and packages
         run: |
-          version="${{ steps.tag.outputs.version }}"
-          binary="${{ steps.tag.outputs.binary }}"
-          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
-            go build -trimpath -ldflags "-s -w -X github.com/shadow-x78/macxvm/internal/cmds.Version=$version" \
-            -o "$binary" ./cmd/macxvm
-          chmod 0755 "$binary"
-          ./"$binary" version
-          sha256sum "$binary" >"$binary.sha256"
-          cat "$binary.sha256"
+          cargo run -q -p macxvm-xtask -- source
+          cargo run -q -p macxvm-xtask -- package --format all
 
-      - name: Check the size of the binary
-        run: |
-          binary="${{ steps.tag.outputs.binary }}"
-          size=$(stat -c %s "$binary")
-          echo "the binary is $size bytes"
-          test "$size" -lt 10485760
-
-      - name: Extract the release notes of the tag
-        id: notes
+      - name: Release notes
         run: |
           version="${{ steps.tag.outputs.version }}"
           python3 - "$version" >notes.md <<'PY'
-          import io, re, sys
-
+          import io, sys
           version = sys.argv[1]
           text = io.open("CHANGELOG.md", encoding="utf-8").read()
-          heading = "## [v%s]" % version
+          heading = "## [%s]" % version
           start = text.find(heading)
           if start < 0:
-              sys.stderr.write("the changelog holds no section for v%s\n" % version)
+              sys.stderr.write("no changelog section for %s\n" % version)
               sys.exit(1)
           rest = text[start + len(heading):]
           end = rest.find("\n## [")
-          section = rest if end < 0 else rest[:end]
-          section = section.lstrip()
-          if section.startswith("-"):
-              section = section.split("\n", 1)[1] if "\n" in section else ""
-          section = section.lstrip()
-          if not section.strip():
-              sys.stderr.write("the section of v%s is empty\n" % version)
-              sys.exit(1)
-          sys.stdout.write(section.rstrip() + "\n")
+          sys.stdout.write((rest if end < 0 else rest[:end]).strip() + "\n")
           PY
-          echo "notes:"; head -5 notes.md
 
-      - name: Publish the release
+      - name: Stage release assets
+        run: |
+          mkdir -p target/release-assets
+          cp target/package/*.rpm target/release-assets/macxvm_x86_64.rpm
+          cp target/package/*.deb target/release-assets/macxvm_amd64.deb
+          cp target/package/*-source.tar.gz target/release-assets/
+          cd target/release-assets
+          for file in *; do sha256sum "$file" > "$file.sha256"; done
+
+      - name: Publish
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           tag="${{ steps.tag.outputs.tag }}"
-          binary="${{ steps.tag.outputs.binary }}"
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release edit "$tag" --title "MacXVM $tag" --notes-file notes.md
           else
             gh release create "$tag" --title "MacXVM $tag" --notes-file notes.md
           fi
-          gh release upload "$tag" "$binary" "$binary.sha256" --clobber
-          gh release view "$tag" --json name,url --jq '"published " + .name + ": " + .url'
+          gh release upload "$tag" target/release-assets/* --clobber

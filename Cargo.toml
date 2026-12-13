@@ -1,0 +1,47 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/macxvm-backend",
+    "crates/macxvm-cli",
+    "crates/macxvm-daemon",
+    "crates/macxvm-guest",
+    "crates/macxvm-input",
+    "crates/macxvm-qmp",
+    "crates/macxvm-share",
+    "crates/macxvm-ui",
+    "crates/macxvm-vnc",
+    "crates/macxvm-window",
+    "crates/macxvm-xtask",
+]
+default-members = [
+    "crates/macxvm-cli",
+    "crates/macxvm-daemon",
+    "crates/macxvm-ui",
+    "crates/macxvm-xtask",
+]
+
+[workspace.package]
+version = "1.1.0"
+edition = "2021"
+rust-version = "1.85"
+license = "Apache-2.0"
+authors = ["The MacXVM Authors"]
+repository = "https://github.com/shadow-x78/macxvm"
+
+[workspace.dependencies]
+anyhow = "1.0"
+base64 = "0.22"
+clap = { version = "4.5", features = ["derive"] }
+hex = "0.4"
+libc = "0.2"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+sha2 = "0.10"
+tempfile = "3.10"
+thiserror = "2.0"
+toml = "0.8"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true

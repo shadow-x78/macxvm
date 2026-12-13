@@ -1,0 +1,33 @@
+MacXVM
+Copyright 2026 The MacXVM Authors
+
+This product includes software developed by third parties. The MacXVM host
+application is licensed under the Apache License, Version 2.0 (see LICENSE).
+The backend components are separate programs, built from pinned source at
+setup time, and keep their own licenses. Nothing in this repository grants a
+license to Apple software, macOS, Metal, or any Apple trademark.
+
+WSM (https://github.com/mxhm11cr/WSM)
+  Copyright the WSM authors. Licensed under the Apache License, Version 2.0.
+  Used as the reference for the Linux product and for the JXA/guest scripts
+  and QEMU latency patches carried here. Modified copies of its patches keep
+  the attribution comments in the patch files.
+
+reims-vgpu (https://github.com/steelbrain/reims-vgpu)
+  Copyright the reims-vgpu authors. Licensed under GPL-2.0-or-later OR
+  LGPL-3.0-or-later. Built from a pinned commit by the user's setup; never
+  linked into the Apache-2.0 host application, and never shipped as a binary
+  in MacXVM release archives.
+
+QEMU (https://github.com/steelbrain/qemu-reims-vgpu)
+  Copyright the QEMU authors. Licensed under GPL-2.0. Built from the pinned
+  source and patches at setup time. Corresponding source is the pinned QEMU
+  tree plus the patches in patches/qemu/, whose hashes are recorded in the
+  backend manifest.
+
+metal2vulkan (https://github.com/steelbrain/metal2vulkan)
+  Copyright the metal2vulkan authors. Licensed under GPL-2.0-or-later OR
+  LGPL-3.0-or-later. Built from pinned source at setup time.
+
+Apple, macOS, Metal, and related marks are trademarks of Apple Inc. MacXVM is
+not affiliated with, sponsored by, or endorsed by Apple Inc.

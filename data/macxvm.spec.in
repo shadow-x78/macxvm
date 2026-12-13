@@ -1,0 +1,62 @@
+Name:           macxvm
+Version:        @VERSION@
+Release:        1
+Summary:        Native Linux client for macOS applications
+License:        Apache-2.0
+URL:            https://github.com/shadow-x78/macxvm
+BuildArch:      x86_64
+Requires:       gtk4
+Requires:       vulkan-loader
+Requires:       openssh-clients
+Requires:       tar
+
+%description
+MacXVM runs macOS applications on a Linux desktop through a reims-vgpu guest.
+It provides rootless application windows, a full-desktop fallback, clipboard,
+WebDAV sharing, audio and diagnostics. The virtual GPU backend is built from
+pinned source at setup and is not bundled in this package.
+
+%prep
+
+%build
+
+%install
+rm -rf %{buildroot}
+install -d %{buildroot}%{_bindir}
+install -m 0755 %{_sourcedir}/bin/macxvm %{buildroot}%{_bindir}/macxvm
+install -m 0755 %{_sourcedir}/bin/macxvm-daemon %{buildroot}%{_bindir}/macxvm-daemon
+install -m 0755 %{_sourcedir}/bin/macxvm-ui %{buildroot}%{_bindir}/macxvm-ui
+install -m 0755 %{_sourcedir}/bin/macxvm-xtask %{buildroot}%{_bindir}/macxvm-xtask
+install -d %{buildroot}%{_datadir}/applications
+install -m 0644 %{_sourcedir}/macxvm.desktop %{buildroot}%{_datadir}/applications/macxvm.desktop
+install -d %{buildroot}%{_datadir}/icons/hicolor/scalable/apps
+install -m 0644 %{_sourcedir}/macxvm.svg %{buildroot}%{_datadir}/icons/hicolor/scalable/apps/macxvm.svg
+for size in 16 24 32 48 64 128 256 512; do
+  install -d %{buildroot}%{_datadir}/icons/hicolor/${size}x${size}/apps
+  install -m 0644 %{_sourcedir}/macxvm-${size}.png %{buildroot}%{_datadir}/icons/hicolor/${size}x${size}/apps/macxvm.png
+done
+for id in Manager Desktop Apps Settings Audio; do
+  install -m 0644 %{_sourcedir}/org.macxvm.${id}.desktop %{buildroot}%{_datadir}/applications/org.macxvm.${id}.desktop
+done
+install -d %{buildroot}%{_docdir}/macxvm
+for doc in LICENSE NOTICE THIRD_PARTY_NOTICES.md NATIVE.md; do
+  install -m 0644 %{_sourcedir}/$doc %{buildroot}%{_docdir}/macxvm/$doc
+done
+
+%files
+%{_bindir}/macxvm
+%{_bindir}/macxvm-daemon
+%{_bindir}/macxvm-ui
+%{_bindir}/macxvm-xtask
+%{_datadir}/applications/macxvm.desktop
+%{_datadir}/applications/org.macxvm.*.desktop
+%{_datadir}/icons/hicolor/scalable/apps/macxvm.svg
+%{_datadir}/icons/hicolor/*/apps/macxvm.png
+%{_docdir}/macxvm/LICENSE
+%{_docdir}/macxvm/NOTICE
+%{_docdir}/macxvm/THIRD_PARTY_NOTICES.md
+%{_docdir}/macxvm/NATIVE.md
+
+%changelog
+* Sat Dec 12 2026 MacXVM <dev@macxvm.invalid> - @VERSION@-1
+- Initial native runtime package.

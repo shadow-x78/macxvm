@@ -1,0 +1,11 @@
+[package]
+name = "macxvm-window"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Window geometry, damage cropping, and the host surface interface"
+
+[dependencies]
+serde.workspace = true
+thiserror.workspace = true

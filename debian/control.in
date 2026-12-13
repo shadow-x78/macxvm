@@ -1,0 +1,14 @@
+Package: macxvm
+Version: @VERSION@
+Section: utils
+Priority: optional
+Architecture: amd64
+Installed-Size: @SIZE@
+Depends: libgtk-4-1, libvulkan1, openssh-client, tar
+Maintainer: MacXVM <dev@macxvm.invalid>
+Homepage: https://github.com/shadow-x78/macxvm
+Description: Native Linux client for macOS applications
+ MacXVM runs macOS applications on a Linux desktop through a reims-vgpu guest.
+ It provides rootless application windows, a full-desktop fallback, clipboard,
+ WebDAV sharing, audio and diagnostics. The virtual GPU backend is built from
+ pinned source at setup and is not bundled in this package.

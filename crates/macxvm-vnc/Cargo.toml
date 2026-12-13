@@ -1,0 +1,11 @@
+[package]
+name = "macxvm-vnc"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "RFB client, framebuffer and damage for the patched QEMU VNC server"
+
+[dependencies]
+macxvm-window = { path = "../macxvm-window" }
+thiserror.workspace = true

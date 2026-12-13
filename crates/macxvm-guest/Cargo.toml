@@ -1,0 +1,17 @@
+[package]
+name = "macxvm-guest"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Guest SSH/JXA window reporting, app discovery and shell quoting"
+
+[dependencies]
+base64.workspace = true
+macxvm-window = { path = "../macxvm-window" }
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

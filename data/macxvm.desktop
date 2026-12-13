@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=MacXVM
+Comment=macOS applications on Linux
+Exec=macxvm-ui
+Icon=macxvm
+Terminal=false
+Categories=System;Emulator;
+Keywords=macOS;virtual machine;VM;
+StartupNotify=true

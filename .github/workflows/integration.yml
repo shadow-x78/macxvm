@@ -1,30 +1,61 @@
 # ─────────────────────────────────────────────
-# MacXVM - Opt-in KVM Integration Workflow
+# MacXVM - hardware acceptance (self-hosted)
 # https://github.com/shadow-x78/macxvm
 # ─────────────────────────────────────────────
+#
+# This is the Phase 6 gate. The runner must have the reference NVIDIA GPU,
+# /dev/kvm, /dev/udmabuf, the built backend and an installed macOS guest.
 
-name: integration
+name: hardware
 
-# ── Triggers ──
 on:
   workflow_dispatch:
     inputs:
-      base:
-        description: Sealed base for the KVM integration test
+      vm:
+        description: Guest VM name
         required: true
-        type: string
+        default: mac
+      app:
+        description: App bundle used for launch/streaming
+        required: true
+        default: com.apple.Safari
+      perf_seconds:
+        description: Streaming measurement seconds (0 skips)
+        required: true
+        default: "10"
+      soak_minutes:
+        description: Soak minutes (0 skips)
+        required: true
+        default: "0"
 
-# ── Jobs ──
 jobs:
-  kvm:
-    runs-on: self-hosted
+  acceptance:
+    runs-on: [self-hosted, linux, x64, macxvm]
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-go@v7
-        with:
-          go-version-file: go.mod
-          cache-dependency-path: go.mod
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
       - name: Build
-        run: make build
-      - name: Opt-in KVM integration
-        run: MACXVM_INTEGRATION=1 MACXVM_BIN=./bin/macxvm ./scripts/integration.sh "${{ inputs.base }}"
+        run: cargo build --release -p macxvm-cli -p macxvm-daemon -p macxvm-ui -p macxvm-xtask
+      - name: Host doctor
+        run: target/release/macxvm doctor --json | tee doctor.json
+      - name: Acceptance
+        run: |
+          target/release/macxvm accept "${{ inputs.vm }}" \
+            --app "${{ inputs.app }}" \
+            --perf-seconds "${{ inputs.perf_seconds }}" \
+            --soak-minutes "${{ inputs.soak_minutes }}" \
+            --json | tee acceptance.json
+      - name: Diagnostics
+        if: always()
+        run: target/release/macxvm diagnose --name "${{ inputs.vm }}" || true
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: macxvm-hardware-report
+          path: |
+            doctor.json
+            acceptance.json
+            ~/.local/share/macxvm/acceptance/
+            ~/.local/share/macxvm/soak/
+            ~/.local/share/macxvm/diagnostics/

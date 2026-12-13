@@ -1,0 +1,25 @@
+[package]
+name = "macxvm-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "macxvm command-line interface"
+
+[[bin]]
+name = "macxvm"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+clap.workspace = true
+libc.workspace = true
+macxvm-backend = { path = "../macxvm-backend" }
+macxvm-daemon = { path = "../macxvm-daemon" }
+macxvm-guest = { path = "../macxvm-guest" }
+macxvm-qmp = { path = "../macxvm-qmp" }
+macxvm-share = { path = "../macxvm-share" }
+macxvm-ui = { path = "../macxvm-ui" }
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
