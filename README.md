@@ -294,8 +294,9 @@ disks are not convertible to the reims-vgpu runtime.
 2. Keep `make check` green: formatting, clippy with warnings denied, workspace
    tests, the patch hash lock and the backend dry-run.
 3. Add a `CHANGELOG.md` entry.
-4. Commit as `macxvm | v1.1.1 | <type>: <description>` and open a pull request
-   against `main`.
+4. Commit as `macxvm | <type>: <description>` and open a pull request against
+   `main`. The version prefix is reserved for release commits:
+   `macxvm | v1.1.1 | release: ...`.
 
 Read the [Contributing Guidelines](CONTRIBUTING.md) and the
 [Code of Conduct](CODE_OF_CONDUCT.md). Report problems through
