@@ -962,7 +962,7 @@ checksum = "32a66949e030da00e8c7d4434b251670a91556f4144941d37452769c25d58a53"
 
 [[package]]
 name = "macxvm-backend"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "ed25519-dalek",
  "hex",
@@ -977,7 +977,7 @@ dependencies = [
 
 [[package]]
 name = "macxvm-cli"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "anyhow",
  "clap",
@@ -995,7 +995,7 @@ dependencies = [
 
 [[package]]
 name = "macxvm-daemon"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "clap",
  "macxvm-backend",
@@ -1012,7 +1012,7 @@ dependencies = [
 
 [[package]]
 name = "macxvm-guest"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "base64",
  "macxvm-window",
@@ -1024,11 +1024,11 @@ dependencies = [
 
 [[package]]
 name = "macxvm-input"
-version = "1.1.0"
+version = "1.1.1"
 
 [[package]]
 name = "macxvm-qmp"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -1037,7 +1037,7 @@ dependencies = [
 
 [[package]]
 name = "macxvm-share"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "base64",
  "hex",
@@ -1049,7 +1049,7 @@ dependencies = [
 
 [[package]]
 name = "macxvm-ui"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "gtk4",
  "macxvm-backend",
@@ -1062,7 +1062,7 @@ dependencies = [
 
 [[package]]
 name = "macxvm-vnc"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "macxvm-window",
  "thiserror",
@@ -1070,7 +1070,7 @@ dependencies = [
 
 [[package]]
 name = "macxvm-window"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "serde",
  "thiserror",
@@ -1078,7 +1078,7 @@ dependencies = [
 
 [[package]]
 name = "macxvm-xtask"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "anyhow",
  "clap",

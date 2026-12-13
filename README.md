@@ -8,7 +8,7 @@
 
 macOS apps, native on Linux.
 
-[![Version](https://img.shields.io/badge/version-1.1.0-007AFF?style=for-the-badge&logo=semver)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.1.1-007AFF?style=for-the-badge&logo=semver)](CHANGELOG.md)
 [![License](https://img.shields.io/badge/license-Apache--2.0-1D1D1F?style=for-the-badge)](LICENSE)
 ![Rust](https://img.shields.io/badge/rust-1.85%2B-76B900?style=for-the-badge&logo=rust)
 ![Platform](https://img.shields.io/badge/platform-Linux%20x86__64-5E5CE6?style=for-the-badge&logo=linux)
@@ -126,8 +126,8 @@ desktop integration for NVIDIA hosts.
 Download the RPM or DEB from [Releases](https://github.com/shadow-x78/macxvm/releases):
 
 ```sh
-sudo dnf install ./macxvm-1.1.0-1.x86_64.rpm
-sudo apt install ./macxvm_1.1.0_amd64.deb
+sudo dnf install ./macxvm-1.1.1-1.x86_64.rpm
+sudo apt install ./macxvm_1.1.1_amd64.deb
 ```
 
 The package installs the binaries, desktop entry, icons, licenses and native
@@ -319,7 +319,7 @@ patch hash lock and the backend dry-run. Commits follow the release style used
 by this repository:
 
 ```
-macxvm | v1.1.0 | fix: keep the VNC socket owner-only
+macxvm | v1.1.1 | fix: keep the VNC socket owner-only
 ```
 
 Security reports: [SECURITY.md](SECURITY.md).

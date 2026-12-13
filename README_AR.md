@@ -8,7 +8,7 @@
 
 تطبيقات macOS أصلية على Linux.
 
-[![الإصدار](https://img.shields.io/badge/version-1.1.0-007AFF?style=for-the-badge&logo=semver)](CHANGELOG.md)
+[![الإصدار](https://img.shields.io/badge/version-1.1.1-007AFF?style=for-the-badge&logo=semver)](CHANGELOG.md)
 [![الرخصة](https://img.shields.io/badge/license-Apache--2.0-1D1D1F?style=for-the-badge)](LICENSE)
 ![Rust](https://img.shields.io/badge/rust-1.85%2B-76B900?style=for-the-badge&logo=rust)
 ![المنصة](https://img.shields.io/badge/platform-Linux%20x86__64-5E5CE6?style=for-the-badge&logo=linux)
@@ -124,8 +124,8 @@ Vulkan على بطاقة NVIDIA؛ وdaemon لكل جهاز ظاهري يملك Q
 نزّل RPM أو DEB من [الإصدارات](https://github.com/shadow-x78/macxvm/releases):
 
 ```sh
-sudo dnf install ./macxvm-1.1.0-1.x86_64.rpm
-sudo apt install ./macxvm_1.1.0_amd64.deb
+sudo dnf install ./macxvm-1.1.1-1.x86_64.rpm
+sudo apt install ./macxvm_1.1.1_amd64.deb
 ```
 
 تثبّت الحزمة البرامج ومدخل سطح المكتب والأيقونات والتراخيص والوثائق الأصلية.
@@ -314,7 +314,7 @@ make check
 الرقع وتجربة بناء الـbackend. تتبع الالتزامات نمط الإصدار في هذا المستودع:
 
 ```
-macxvm | v1.1.0 | fix: keep the VNC socket owner-only
+macxvm | v1.1.1 | fix: keep the VNC socket owner-only
 ```
 
 بلاغات الأمان: [SECURITY.md](SECURITY.md).

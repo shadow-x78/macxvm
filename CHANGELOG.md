@@ -5,6 +5,28 @@ Go/AMD-VFIO history is in [docs/legacy-go/CHANGELOG.md](docs/legacy-go/CHANGELOG
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-13
+
+### Changed
+
+- Maintenance release: the repository layout, Arabic documentation and release
+  assets stay on the 1.1 line; the workspace and packages are 1.1.1.
+- Local maintenance: obsolete worktrees and the two stale local branches were
+  removed, and the audit working files moved out of the repository tree.
+
+### Fixed
+
+- The backend environment test uses `/bin/sh` instead of `/usr/bin/env`, so the
+  CI environment probe is portable and does not depend on argv[0].
+
+### Security
+
+- `cargo audit`, `cargo deny check` and the OSV MCP scan cover 168 locked
+  crates: no known vulnerabilities. The three unmaintained `zbus` 5 advisories
+  are tracked in `deny.toml` and documented in `SECURITY.md`.
+- Release artifacts are published with per-file SHA-256 checksums and verified
+  after upload.
+
 ## [1.1.0] - 2026-12-13
 
 ### Added
