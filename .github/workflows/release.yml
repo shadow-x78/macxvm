@@ -73,7 +73,8 @@ jobs:
           if start < 0:
               sys.stderr.write("no changelog section for %s\n" % version)
               sys.exit(1)
-          rest = text[start + len(heading):]
+          line_end = text.index("\n", start)
+          rest = text[line_end + 1:]
           end = rest.find("\n## [")
           sys.stdout.write((rest if end < 0 else rest[:end]).strip() + "\n")
           PY
