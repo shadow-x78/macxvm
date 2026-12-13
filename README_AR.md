@@ -300,8 +300,9 @@ macxvm/
 2. أبقِ `make check` أخضر: التنسيق، وclippy مع رفض التحذيرات، واختبارات
    workspace، وقفل تجزئة الرقع، والـ dry-run للـ backend.
 3. أضف مدخلًا في `CHANGELOG.md`.
-4. اعمل commit بصيغة `macxvm | v1.1.1 | <type>: <description>` وافتح pull request
-   مقابل `main`.
+4. اعمل commit بصيغة `macxvm | <type>: <description>` وافتح pull request مقابل
+   `main`. بادئة الإصدار محفوظة لالتزامات الإصدار فقط:
+   `macxvm | v1.1.1 | release: ...`.
 
 اقرأ [إرشادات المساهمة](CONTRIBUTING.md) و[مدونة السلوك](CODE_OF_CONDUCT.md).
 أبلغ عن المشكلات عبر [GitHub Issues](https://github.com/shadow-x78/macxvm/issues)
