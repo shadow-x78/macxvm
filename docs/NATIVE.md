@@ -1,6 +1,6 @@
 # MacXVM native runtime
 
-Status: 1.2.1 software release; the Go tree is removed and the product docs/CI
+Status: 1.2.2 software release; the Go tree is removed and the product docs/CI
 are native. The hardware acceptance report on the reference NVIDIA host is the
 hardware-support gate.
 

@@ -3,7 +3,7 @@
 # https://github.com/shadow-x78/macxvm
 # ─────────────────────────────────────────────
 
-name: ci
+name: CI
 
 on:
   push:
@@ -12,6 +12,7 @@ on:
 
 jobs:
   rust:
+    name: Workspace
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -38,6 +39,7 @@ jobs:
         run: cargo build --release --workspace
 
   audit:
+    name: Dependency audit
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -49,6 +51,7 @@ jobs:
         run: cargo audit
 
   checks:
+    name: Checks
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -76,6 +79,7 @@ jobs:
           done
 
   package:
+    name: Packages
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7

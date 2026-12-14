@@ -6,7 +6,7 @@
 # This is the Phase 6 gate. The runner must have the reference NVIDIA GPU,
 # /dev/kvm, /dev/udmabuf, the built backend and an installed macOS guest.
 
-name: hardware
+name: Hardware acceptance
 
 on:
   workflow_dispatch:
@@ -30,6 +30,7 @@ on:
 
 jobs:
   acceptance:
+    name: Acceptance
     runs-on: [self-hosted, linux, x64, macxvm]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7

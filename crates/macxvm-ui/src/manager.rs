@@ -60,6 +60,8 @@ enum Mode {
     Library,
 }
 
+type ScanAction = Rc<RefCell<Option<Rc<dyn Fn()>>>>;
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum FilterKind {
     All,
@@ -94,6 +96,7 @@ fn build_window(app: &Application, vm: &str) {
     let mode = Rc::new(Cell::new(Mode::Launcher));
     let filter = Rc::new(Cell::new(FilterKind::All));
     let query = Rc::new(RefCell::new(String::new()));
+    let scan_action: ScanAction = Rc::new(RefCell::new(None));
 
     let window = ApplicationWindow::builder()
         .application(app)
@@ -226,9 +229,8 @@ fn build_window(app: &Application, vm: &str) {
     let gpu_row = UiBox::new(Orientation::Horizontal, 8);
     gpu_row.append(&dot("dot-success"));
     gpu_row.append(&label("NVIDIA · Vulkan 1.3", "meta-label"));
-    gpu_row.append(&label("", "meta"));
-    let meta = gpu_row.last_child().unwrap().downcast::<Label>().unwrap();
-    meta.set_text("");
+    let meta_chips = UiBox::new(Orientation::Horizontal, 6);
+    gpu_row.append(&meta_chips);
     hero_left.append(&gpu_row);
     hero.append(&hero_left);
 
@@ -284,7 +286,7 @@ fn build_window(app: &Application, vm: &str) {
 
     let quick_title = label("Quick actions", "section-title");
     let quick_row = UiBox::new(Orientation::Horizontal, 12);
-    let clipboard = quick_button("edit-paste-symbolic", "Clipboard", "Two-way sync");
+    let clipboard = quick_button("edit-paste-symbolic", "Clipboard", "Two-way sync on");
     let shared = quick_button("folder-symbolic", "Shared folder", "~/MacXVM");
     let audio = quick_button("audio-volume-high-symbolic", "Audio", "PipeWire");
     let camera = quick_button("camera-web-symbolic", "Camera", "USB · V4L2");
@@ -356,7 +358,8 @@ fn build_window(app: &Application, vm: &str) {
         let state_dot = state_dot.clone();
         let state_title = state_title.clone();
         let state_detail = state_detail.clone();
-        let meta = meta.clone();
+        let meta_chips = meta_chips.clone();
+        let scan_action = scan_action.clone();
         let stop = stop.clone();
         let pause = pause.clone();
         let primary = primary.clone();
@@ -395,17 +398,26 @@ fn build_window(app: &Application, vm: &str) {
 
             set_dot(&state_dot, snap.running);
             set_dot(&machine_dot, snap.running);
-            state_title.set_text(&format!(
-                "{} is {}",
-                snap.vm,
-                if snap.running { "running" } else { "stopped" }
-            ));
-            state_detail.set_text(&if snap.running {
-                format!("Booted {} ago", relative_time(snap.uptime.unwrap_or(0)))
+            let all_empty = snap.apps.is_empty();
+            if snap.running && all_empty {
+                state_title.set_text("Library is empty");
+                state_detail.set_text("Scan the guest to add installed apps.");
+            } else if snap.running {
+                state_title.set_text(&format!("{} is running", snap.vm));
+                state_detail.set_text(&format!(
+                    "Booted {} ago",
+                    relative_time(snap.uptime.unwrap_or(0))
+                ));
             } else {
-                "Start the VM to open the application library.".to_string()
-            });
-            meta.set_text(&resource_line(&snap));
+                state_title.set_text(&format!("{} is stopped", snap.vm));
+                state_detail.set_text("Start the VM to open the application library.");
+            }
+            while let Some(child) = meta_chips.first_child() {
+                meta_chips.remove(&child);
+            }
+            for text in resource_chips(&snap) {
+                meta_chips.append(&chip(&text));
+            }
             set_dot(&daemon_dot, snap.connected);
             daemon_label.set_text(if snap.connected {
                 "Connected"
@@ -427,8 +439,21 @@ fn build_window(app: &Application, vm: &str) {
                 usize::MAX
             };
             let shown = apps.len().min(limit);
-            count.set_text(&format!("{shown} of {}", apps.len()));
-            fill_grid(&grid, &apps[..shown], &snap.icons_dir, &vm, snap.running);
+            let total = apps.len();
+            count.set_text(&if total == 0 {
+                "0 apps".to_string()
+            } else {
+                format!("{shown} of {total}")
+            });
+            fill_grid(
+                &grid,
+                &apps[..shown],
+                &snap.icons_dir,
+                &vm,
+                snap.running,
+                snap.apps.is_empty(),
+                scan_action.clone(),
+            );
 
             for (button, kind) in filters.iter() {
                 if *kind == filter.get() {
@@ -467,6 +492,21 @@ fn build_window(app: &Application, vm: &str) {
             });
         }
     });
+    {
+        let vm = vm.to_string();
+        let reload = reload.clone();
+        let action: Rc<dyn Fn()> = Rc::new(move || {
+            spawn_cli(vec![
+                "apps".into(),
+                "--name".into(),
+                vm.clone(),
+                "list".into(),
+                "--refresh".into(),
+            ]);
+            reload();
+        });
+        *scan_action.borrow_mut() = Some(action);
+    }
 
     {
         let window = window.clone();
@@ -849,6 +889,28 @@ fn subtitle_text(snapshot: &Snapshot, mode: Mode) -> String {
     }
 }
 
+fn resource_chips(snapshot: &Snapshot) -> Vec<String> {
+    let mut chips = Vec::new();
+    if let Some(cpus) = &snapshot.cpus {
+        chips.push(format!("{cpus} vCPU"));
+    }
+    if let Some(memory) = &snapshot.memory {
+        chips.push(memory.clone());
+    }
+    if let Some(resolution) = &snapshot.resolution {
+        chips.push(resolution.clone());
+    }
+    chips.push("~/MacXVM shared".into());
+    chips
+}
+
+fn chip(text: &str) -> Label {
+    let chip = Label::new(Some(text));
+    chip.add_css_class("chip");
+    chip
+}
+
+#[cfg(test)]
 fn resource_line(snapshot: &Snapshot) -> String {
     let mut parts = Vec::new();
     if let Some(cpus) = &snapshot.cpus {
@@ -895,20 +957,57 @@ fn filtered_apps(apps: &[App], filter: FilterKind, query: &str) -> Vec<App> {
         .collect()
 }
 
-fn fill_grid(grid: &Grid, apps: &[App], icons_dir: &Path, vm: &str, running: bool) {
+fn fill_grid(
+    grid: &Grid,
+    apps: &[App],
+    icons_dir: &Path,
+    vm: &str,
+    running: bool,
+    all_empty: bool,
+    scan_action: ScanAction,
+) {
     while let Some(child) = grid.first_child() {
         grid.remove(&child);
     }
     if apps.is_empty() {
-        let empty = UiBox::new(Orientation::Vertical, 4);
-        empty.set_margin_top(18);
-        empty.set_margin_bottom(18);
-        empty.append(&label("Library is empty", "empty-title"));
-        empty.append(&label(
-            "Provision the guest and rescan to find installed applications.",
+        let card = UiBox::new(Orientation::Vertical, 8);
+        card.add_css_class("empty-card");
+        card.set_height_request(164);
+        card.set_hexpand(true);
+        let icon = Image::from_icon_name("view-grid-symbolic");
+        icon.set_pixel_size(28);
+        icon.set_halign(Align::Center);
+        icon.add_css_class("empty-icon");
+        card.append(&icon);
+        let title = label("No apps found", "empty-title");
+        title.set_halign(Align::Center);
+        title.set_xalign(0.5);
+        card.append(&title);
+        let caption = label(
+            if all_empty {
+                "The guest library has no apps yet."
+            } else {
+                "No app matches this search."
+            },
             "caption",
-        ));
-        grid.attach(&empty, 0, 0, 4, 1);
+        );
+        caption.set_halign(Align::Center);
+        caption.set_xalign(0.5);
+        card.append(&caption);
+        if all_empty {
+            let scan = Button::with_label("Scan library");
+            scan.add_css_class("primary");
+            scan.set_halign(Align::Center);
+            let action = scan_action.clone();
+            scan.connect_clicked(move |_| {
+                let action = action.borrow().clone();
+                if let Some(action) = action {
+                    action();
+                }
+            });
+            card.append(&scan);
+        }
+        grid.attach(&card, 0, 0, 4, 1);
         return;
     }
     for (index, app) in apps.iter().enumerate() {

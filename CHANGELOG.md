@@ -5,6 +5,21 @@ Go/AMD-VFIO history is in [docs/legacy-go/CHANGELOG.md](docs/legacy-go/CHANGELOG
 
 ## [Unreleased]
 
+## [1.2.2] - 2026-12-14
+
+### Fixed
+
+- The empty library now uses the designed empty-state card (`No apps found`,
+  `Scan library`) instead of bare text, and the app count reads `0 apps`.
+- The hero metadata is rendered as the designed chips, and a running guest with
+  no cached apps shows `Library is empty` with the scan hint.
+- Quick actions use the design label `Two-way sync on`.
+
+### Changed
+
+- GitHub Actions workflows are labelled like the reference project: `CI`,
+  `Release Matrix` and `Hardware acceptance`, with named jobs.
+
 ## [1.2.1] - 2026-12-14
 
 ### Fixed

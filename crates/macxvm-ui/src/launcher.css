@@ -132,6 +132,24 @@ button.nav-button {
 .meta-label { font-size: 12px; font-weight: 600; color: @TEXT@; }
 .meta { font-size: 12px; color: @TEXT2@; }
 
+.chip {
+  background-color: @RAISED@;
+  border: 1px solid @BORDER@;
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-size: 11px;
+  color: @TEXT2@;
+}
+
+.empty-card {
+  background-color: @SURFACE@;
+  border: 1px solid @BORDER@;
+  border-radius: 12px;
+  padding: 20px;
+}
+
+.empty-icon { color: @TEXT2@; }
+
 button.primary {
   background-image: none;
   background-color: @ACCENTFILL@;
