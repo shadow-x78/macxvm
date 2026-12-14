@@ -44,7 +44,7 @@
 | --- | --- | --- | --- |
 | إصدارات GitHub | RPM وDEB وأرشيف مصدر | `.github/workflows/release.yml` | منشور للإصدار `v1.2.5` |
 | Fedora / RHEL / openSUSE | RPM عبر COPR | `data/macxvm-copr.spec`، `.packit.yaml` | منشور لـ Fedora 43–45 |
-| Debian / Ubuntu / Mint | DEB عبر PPA | `debian/` | مرفوع إلى `ppa:shadow-x78/ppa` (noble)؛ بناء Launchpad في الانتظار |
+| Debian / Ubuntu / Mint | DEB عبر PPA | `debian/` | بُني على Launchpad؛ في انتظار النشر إلى `ppa:shadow-x78/ppa` (noble) |
 | Linux محليا | RPM وDEB | `macxvm-xtask package` | يعمل |
 | أي Linux | أرشيف مصدر | `macxvm-xtask source` | يعمل |
 

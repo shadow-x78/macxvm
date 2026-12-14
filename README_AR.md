@@ -150,8 +150,8 @@ sudo apt install ./macxvm_amd64.deb
 الأصلية؛ ولا يُضمَّن backend الخاص بـ GPU.
 
 مستودع Fedora COPR منشور لـ Fedora 43 و44 و45. مصدر Ubuntu PPA لـ noble
-مرفوع إلى `ppa:shadow-x78/ppa` وبناء Launchpad في الانتظار؛ وخطوات التغليف
-في [docs/PACKAGING.md](docs/PACKAGING.md).
+مرفوع إلى `ppa:shadow-x78/ppa` وبناء Launchpad نجح والحزمة في انتظار النشر؛
+وخطوات التغليف في [docs/PACKAGING.md](docs/PACKAGING.md).
 
 **من المصدر:**
 

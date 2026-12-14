@@ -145,8 +145,9 @@ The package installs the binaries, desktop entry, icons, licenses and native
 documents; the GPU backend is not bundled.
 
 Fedora COPR is live for Fedora 43, 44 and 45. The Ubuntu PPA source for noble
-is uploaded to `ppa:shadow-x78/ppa`; the Launchpad build is queued. Packaging
-steps are in [docs/PACKAGING.md](docs/PACKAGING.md).
+is uploaded to `ppa:shadow-x78/ppa`; the Launchpad build succeeded and the
+package is awaiting publication. Packaging steps are in
+[docs/PACKAGING.md](docs/PACKAGING.md).
 
 **From source:**
 
