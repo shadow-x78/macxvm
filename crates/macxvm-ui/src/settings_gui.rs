@@ -18,6 +18,7 @@ pub fn run_settings_gui(path: PathBuf) -> Result<(), String> {
         .flags(gtk4::gio::ApplicationFlags::NON_UNIQUE)
         .build();
     app.connect_activate(move |app| {
+        gtk4::Window::set_default_icon_name("macxvm");
         let window = ApplicationWindow::builder()
             .application(app)
             .title("MacXVM Settings")
@@ -105,7 +106,6 @@ pub fn run_settings_gui(path: PathBuf) -> Result<(), String> {
         window.set_child(Some(&root));
         window.present();
     });
-    gtk4::Window::set_default_icon_name("macxvm");
     app.run_with_args(&["macxvm-settings"]);
     Ok(())
 }

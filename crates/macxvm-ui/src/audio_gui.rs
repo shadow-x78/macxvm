@@ -63,6 +63,7 @@ pub fn run_audio_settings() -> Result<(), String> {
         .flags(gtk4::gio::ApplicationFlags::NON_UNIQUE)
         .build();
     app.connect_activate(|app| {
+        gtk4::Window::set_default_icon_name("macxvm");
         let window = ApplicationWindow::builder()
             .application(app)
             .title("MacXVM Audio")
@@ -134,7 +135,6 @@ pub fn run_audio_settings() -> Result<(), String> {
         window.set_child(Some(&root));
         window.present();
     });
-    gtk4::Window::set_default_icon_name("macxvm");
     app.run_with_args(&["macxvm-audio"]);
     Ok(())
 }

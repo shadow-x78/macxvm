@@ -1,12 +1,70 @@
-// MacXVM - manager window (Apache-2.0)
+// MacXVM - launcher window (Apache-2.0)
 // https://github.com/shadow-x78/macxvm
 
-use std::path::PathBuf;
+use std::cell::{Cell, RefCell};
+use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::rc::Rc;
 
+use gtk4::cairo::{Context as CairoContext, LineCap};
 use gtk4::prelude::*;
-use gtk4::{Application, ApplicationWindow, Box, Button, Label, Orientation, Separator};
+use gtk4::{
+    gdk, glib, Align, Application, ApplicationWindow, Box as UiBox, Button, DrawingArea, Grid,
+    HeaderBar, Image, Label, Orientation, SearchEntry, Separator,
+};
 use macxvm_backend::{Paths, ReimsCtl, SettingsStore, VmPaths};
+use macxvm_daemon::protocol::ControlClient;
+
+const LAUNCHER_CSS: &str = include_str!("launcher.css");
+const SAFARI_ICON: &[u8] = include_bytes!("../assets/apps/safari.png");
+const XCODE_ICON: &[u8] = include_bytes!("../assets/apps/xcode.png");
+const FINDER_ICON: &[u8] = include_bytes!("../assets/apps/finder.png");
+const TERMINAL_ICON: &[u8] = include_bytes!("../assets/apps/terminal.png");
+const NOTES_ICON: &[u8] = include_bytes!("../assets/apps/notes.png");
+const PHOTOS_ICON: &[u8] = include_bytes!("../assets/apps/photos.png");
+const MESSAGES_ICON: &[u8] = include_bytes!("../assets/apps/messages.png");
+const SETTINGS_ICON: &[u8] = include_bytes!("../assets/apps/system-preferences.png");
+const MAIL_ICON: &[u8] = include_bytes!("../assets/apps/mail.png");
+const CALENDAR_ICON: &[u8] = include_bytes!("../assets/apps/calendar.png");
+const MUSIC_ICON: &[u8] = include_bytes!("../assets/apps/music.png");
+const APP_STORE_ICON: &[u8] = include_bytes!("../assets/apps/app-store.png");
+const REFRESH_LIGHT: &[u8] = include_bytes!("../assets/refresh-on-light.png");
+const REFRESH_DARK: &[u8] = include_bytes!("../assets/refresh-on-dark.png");
+
+#[derive(Clone)]
+struct App {
+    name: String,
+    bundle_id: String,
+    version: String,
+    built_in: bool,
+    path: String,
+}
+
+#[derive(Clone, Default)]
+struct Snapshot {
+    vm: String,
+    running: bool,
+    connected: bool,
+    uptime: Option<u64>,
+    cpus: Option<String>,
+    memory: Option<String>,
+    resolution: Option<String>,
+    apps: Vec<App>,
+    icons_dir: PathBuf,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Mode {
+    Launcher,
+    Library,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum FilterKind {
+    All,
+    BuiltIn,
+    User,
+}
 
 pub fn run_manager() -> Result<(), String> {
     let settings = Paths::discover()
@@ -20,106 +78,1200 @@ pub fn run_manager() -> Result<(), String> {
         .build();
     let vm_for_activate = vm.clone();
     app.connect_activate(move |app| {
-        let vm = vm_for_activate.clone();
-        let window = ApplicationWindow::builder()
-            .application(app)
-            .title("MacXVM")
-            .default_width(560)
-            .default_height(360)
-            .build();
-        let root = Box::new(Orientation::Vertical, 10);
-        root.set_margin_top(18);
-        root.set_margin_bottom(18);
-        root.set_margin_start(18);
-        root.set_margin_end(18);
-
-        let status = Label::new(Some(&status_text(&vm)));
-        status.set_wrap(true);
-        status.set_xalign(0.0);
-        status.set_selectable(true);
-        root.append(&status);
-        root.append(&Separator::new(Orientation::Horizontal));
-
-        let row = Box::new(Orientation::Horizontal, 8);
-        let start = command_button("Start", &vm, &["start"]);
-        let desktop = command_button("Desktop", &vm, &["desktop"]);
-        let apps = command_button_args("Apps", &["apps", "--name", &vm, "open"]);
-        let settings = command_button_args("Settings", &["settings", "gui"]);
-        let stop = command_button("Stop", &vm, &["stop"]);
-        row.append(&start);
-        row.append(&desktop);
-        row.append(&apps);
-        row.append(&settings);
-        row.append(&stop);
-        root.append(&row);
-
-        let refresh = Button::with_label("Refresh");
-        {
-            let status = status.clone();
-            let vm = vm.clone();
-            refresh.connect_clicked(move |_| status.set_text(&status_text(&vm)));
-        }
-        root.append(&refresh);
-
-        let close = Button::with_label("Close");
-        {
-            let window = window.clone();
-            close.connect_clicked(move |_| window.close());
-        }
-        root.append(&close);
-
-        window.set_child(Some(&root));
-        window.present();
+        gtk4::Window::set_default_icon_name("macxvm");
+        build_window(app, &vm_for_activate);
     });
-    gtk4::Window::set_default_icon_name("macxvm");
     app.run_with_args(&["macxvm-manager"]);
     Ok(())
 }
 
-fn cli_path() -> PathBuf {
-    macxvm_backend::find_binary(macxvm_backend::CLI_BINARY)
-        .unwrap_or_else(|| PathBuf::from("macxvm"))
+fn build_window(app: &Application, vm: &str) {
+    let dark = prefer_dark();
+    install_css(dark);
+
+    let snapshot = Rc::new(RefCell::new(load_snapshot(vm)));
+    let mode = Rc::new(Cell::new(Mode::Launcher));
+    let filter = Rc::new(Cell::new(FilterKind::All));
+    let query = Rc::new(RefCell::new(String::new()));
+
+    let window = ApplicationWindow::builder()
+        .application(app)
+        .title("MacXVM")
+        .default_width(1120)
+        .default_height(720)
+        .build();
+    window.add_css_class("launcher-window");
+
+    let header = HeaderBar::new();
+    header.add_css_class("launcher-header");
+    header.set_show_title_buttons(false);
+
+    let brand = UiBox::new(Orientation::Horizontal, 8);
+    brand.append(&mark(18, dark));
+    brand.append(&label("MacXVM", "title-small"));
+    header.pack_start(&brand);
+
+    let pill = UiBox::new(Orientation::Horizontal, 6);
+    pill.add_css_class("pill");
+    pill.append(&dot("dot-success"));
+    pill.append(&label(vm, "pill-label"));
+    header.set_title_widget(Some(&pill));
+
+    let controls = UiBox::new(Orientation::Horizontal, 2);
+    let minimize = window_control("window-minimize-symbolic");
+    let maximize = window_control("window-maximize-symbolic");
+    let close = window_control("window-close-symbolic");
+    controls.append(&minimize);
+    controls.append(&maximize);
+    controls.append(&close);
+    header.pack_end(&controls);
+
+    let sidebar = UiBox::new(Orientation::Vertical, 0);
+    sidebar.add_css_class("sidebar");
+    sidebar.set_width_request(224);
+    sidebar.set_vexpand(true);
+
+    let sidebar_inner = UiBox::new(Orientation::Vertical, 16);
+    sidebar_inner.set_margin_top(16);
+    sidebar_inner.set_margin_bottom(52);
+    sidebar_inner.set_margin_start(16);
+    sidebar_inner.set_margin_end(16);
+    sidebar_inner.set_vexpand(true);
+
+    sidebar_inner.append(&label("Machine", "sidebar-section"));
+    let machine = machine_card(vm, dark);
+    let machine_dot = dot("dot-success");
+    sidebar_inner.append(&machine.0);
+    machine.1.append(&machine_dot);
+
+    sidebar_inner.append(&label("Workspace", "sidebar-section"));
+    let nav_launcher = nav_button("view-grid-symbolic", "Launcher");
+    let nav_library = nav_button("view-list-symbolic", "App library");
+    let nav_desktop = nav_button("video-display-symbolic", "Desktop");
+    let nav_settings = nav_button("preferences-system-symbolic", "Settings");
+    sidebar_inner.append(&nav_launcher);
+    sidebar_inner.append(&nav_library);
+    sidebar_inner.append(&nav_desktop);
+    sidebar_inner.append(&nav_settings);
+
+    let spacer = UiBox::new(Orientation::Vertical, 0);
+    spacer.set_vexpand(true);
+    sidebar_inner.append(&spacer);
+    sidebar_inner.append(&Separator::new(Orientation::Horizontal));
+
+    let daemon_card = UiBox::new(Orientation::Vertical, 4);
+    daemon_card.add_css_class("daemon-card");
+    daemon_card.append(&label("Daemon", "tertiary"));
+    let daemon_row = UiBox::new(Orientation::Horizontal, 6);
+    let daemon_dot = dot("dot-success");
+    let daemon_label = label("Connected", "body-strong");
+    daemon_row.append(&daemon_dot);
+    daemon_row.append(&daemon_label);
+    daemon_card.append(&daemon_row);
+    daemon_card.append(&label("QMP · VNC · SSH", "mono"));
+    sidebar_inner.append(&daemon_card);
+    sidebar.append(&sidebar_inner);
+
+    let main = UiBox::new(Orientation::Vertical, 0);
+    main.set_hexpand(true);
+    let content = UiBox::new(Orientation::Vertical, 8);
+    content.add_css_class("content");
+    content.set_vexpand(true);
+
+    let title = label("Launcher", "page-title");
+    let subtitle = label("", "caption");
+    let titles = UiBox::new(Orientation::Vertical, 2);
+    titles.set_hexpand(true);
+    titles.append(&title);
+    titles.append(&subtitle);
+
+    let stop = Button::with_label("Stop");
+    stop.add_css_class("danger-text");
+    let pause = Button::with_label("Pause");
+    pause.add_css_class("outline");
+    let primary = Button::with_label("Open desktop");
+    primary.add_css_class("primary");
+    let rescan = Button::with_label("Rescan library");
+    rescan.add_css_class("outline");
+    rescan.set_visible(false);
+    let actions = UiBox::new(Orientation::Horizontal, 8);
+    actions.set_valign(Align::Center);
+    actions.append(&stop);
+    actions.append(&pause);
+    actions.append(&primary);
+    actions.append(&rescan);
+
+    let page_header = UiBox::new(Orientation::Horizontal, 12);
+    page_header.append(&titles);
+    page_header.append(&actions);
+
+    let hero = UiBox::new(Orientation::Horizontal, 16);
+    hero.add_css_class("card");
+    hero.add_css_class("hero");
+    hero.set_height_request(168);
+    let hero_left = UiBox::new(Orientation::Vertical, 6);
+    hero_left.set_hexpand(true);
+    let state_row = UiBox::new(Orientation::Horizontal, 8);
+    let state_dot = dot("dot-success");
+    let state_title = label("", "state-title");
+    state_row.append(&state_dot);
+    state_row.append(&state_title);
+    let state_detail = label("", "caption");
+    hero_left.append(&state_row);
+    hero_left.append(&state_detail);
+    let state_spacer = UiBox::new(Orientation::Vertical, 0);
+    state_spacer.set_vexpand(true);
+    hero_left.append(&state_spacer);
+    let gpu_row = UiBox::new(Orientation::Horizontal, 8);
+    gpu_row.append(&dot("dot-success"));
+    gpu_row.append(&label("NVIDIA · Vulkan 1.3", "meta-label"));
+    gpu_row.append(&label("", "meta"));
+    let meta = gpu_row.last_child().unwrap().downcast::<Label>().unwrap();
+    meta.set_text("");
+    hero_left.append(&gpu_row);
+    hero.append(&hero_left);
+
+    let preview = UiBox::new(Orientation::Vertical, 4);
+    preview.add_css_class("preview");
+    preview.set_size_request(156, 108);
+    preview.set_valign(Align::Center);
+    preview.set_halign(Align::End);
+    preview.set_vexpand(false);
+    preview.append(&mark(76, dark));
+    let preview_label = label("Desktop", "preview-label");
+    preview_label.set_halign(Align::Center);
+    preview.append(&preview_label);
+    hero.append(&preview);
+
+    let app_head = UiBox::new(Orientation::Horizontal, 8);
+    let app_title = label("App library", "section-title");
+    let count = label("", "caption");
+    let app_spacer = UiBox::new(Orientation::Horizontal, 0);
+    app_spacer.set_hexpand(true);
+    let search = SearchEntry::new();
+    search.set_placeholder_text(Some("Search apps"));
+    search.set_width_request(248);
+    search.add_css_class("search");
+    let segmented = UiBox::new(Orientation::Horizontal, 0);
+    segmented.add_css_class("segmented");
+    let all_filter = seg_button("All");
+    let built_filter = seg_button("Built-in");
+    let user_filter = seg_button("User");
+    segmented.append(&all_filter);
+    segmented.append(&built_filter);
+    segmented.append(&user_filter);
+    let refresh = Button::new();
+    refresh.add_css_class("window-control");
+    refresh.set_tooltip_text(Some("Rescan the app library"));
+    if let Some(texture) = texture_from_bytes(if dark { REFRESH_DARK } else { REFRESH_LIGHT }) {
+        let image = Image::from_paintable(Some(&texture));
+        image.set_pixel_size(16);
+        refresh.set_child(Some(&image));
+    }
+    app_head.append(&app_title);
+    app_head.append(&count);
+    app_head.append(&app_spacer);
+    app_head.append(&search);
+    app_head.append(&segmented);
+    app_head.append(&refresh);
+
+    let grid = Grid::new();
+    grid.set_column_spacing(12);
+    grid.set_row_spacing(12);
+    grid.set_column_homogeneous(true);
+    grid.set_hexpand(true);
+
+    let quick_title = label("Quick actions", "section-title");
+    let quick_row = UiBox::new(Orientation::Horizontal, 12);
+    let clipboard = quick_button("edit-paste-symbolic", "Clipboard", "Two-way sync");
+    let shared = quick_button("folder-symbolic", "Shared folder", "~/MacXVM");
+    let audio = quick_button("audio-volume-high-symbolic", "Audio", "PipeWire");
+    let camera = quick_button("camera-web-symbolic", "Camera", "USB · V4L2");
+    quick_row.append(&clipboard);
+    quick_row.append(&shared);
+    quick_row.append(&audio);
+    quick_row.append(&camera);
+
+    content.append(&page_header);
+    content.append(&hero);
+    content.append(&app_head);
+    content.append(&grid);
+    content.append(&quick_title);
+    content.append(&quick_row);
+    let library_footer = UiBox::new(Orientation::Vertical, 0);
+    library_footer.set_vexpand(true);
+    library_footer.set_valign(Align::End);
+    library_footer.set_visible(false);
+    let library_note = label(
+        "Icons and versions are read from the guest. Rescan after installing apps.",
+        "caption",
+    );
+    library_note.set_valign(Align::End);
+    library_footer.append(&library_note);
+    content.append(&library_footer);
+
+    let statusbar = UiBox::new(Orientation::Horizontal, 0);
+    statusbar.add_css_class("statusbar");
+    let status_spacer = UiBox::new(Orientation::Horizontal, 0);
+    status_spacer.set_hexpand(true);
+    let status = label(
+        &format!("reims-vgpu · QEMU · v{}", env!("CARGO_PKG_VERSION")),
+        "mono",
+    );
+    status.set_halign(Align::End);
+    statusbar.append(&status_spacer);
+    statusbar.append(&status);
+    main.append(&content);
+    main.append(&statusbar);
+
+    let body = UiBox::new(Orientation::Horizontal, 0);
+    body.append(&sidebar);
+    body.append(&main);
+
+    let filters: Rc<Vec<(Button, FilterKind)>> = Rc::new(vec![
+        (all_filter.clone(), FilterKind::All),
+        (built_filter.clone(), FilterKind::BuiltIn),
+        (user_filter.clone(), FilterKind::User),
+    ]);
+    let navs: Rc<Vec<(Button, Option<Mode>)>> = Rc::new(vec![
+        (nav_launcher.clone(), Some(Mode::Launcher)),
+        (nav_library.clone(), Some(Mode::Library)),
+        (nav_desktop.clone(), None),
+        (nav_settings.clone(), None),
+    ]);
+
+    let render: Rc<dyn Fn()> = Rc::new({
+        let snapshot = snapshot.clone();
+        let mode = mode.clone();
+        let filter = filter.clone();
+        let query = query.clone();
+        let filters = filters.clone();
+        let navs = navs.clone();
+        let title = title.clone();
+        let subtitle = subtitle.clone();
+        let hero = hero.clone();
+        let quick_title = quick_title.clone();
+        let quick_row = quick_row.clone();
+        let state_dot = state_dot.clone();
+        let state_title = state_title.clone();
+        let state_detail = state_detail.clone();
+        let meta = meta.clone();
+        let stop = stop.clone();
+        let pause = pause.clone();
+        let primary = primary.clone();
+        let daemon_dot = daemon_dot.clone();
+        let daemon_label = daemon_label.clone();
+        let count = count.clone();
+        let grid = grid.clone();
+        let machine_dot = machine_dot.clone();
+        let app_title = app_title.clone();
+        let app_spacer = app_spacer.clone();
+        let refresh = refresh.clone();
+        let rescan = rescan.clone();
+        let library_footer = library_footer.clone();
+        let vm = vm.to_string();
+        move || {
+            let snap = snapshot.borrow();
+            let current = mode.get();
+            title.set_text(match current {
+                Mode::Launcher => "Launcher",
+                Mode::Library => "App library",
+            });
+            subtitle.set_text(&subtitle_text(&snap, current));
+            let library = current == Mode::Library;
+            hero.set_visible(!library);
+            quick_title.set_visible(!library);
+            quick_row.set_visible(!library);
+            app_title.set_visible(!library);
+            count.set_visible(!library);
+            app_spacer.set_visible(!library);
+            refresh.set_visible(!library);
+            rescan.set_visible(library);
+            stop.set_visible(!library);
+            pause.set_visible(!library);
+            primary.set_visible(!library);
+            library_footer.set_visible(library);
+
+            set_dot(&state_dot, snap.running);
+            set_dot(&machine_dot, snap.running);
+            state_title.set_text(&format!(
+                "{} is {}",
+                snap.vm,
+                if snap.running { "running" } else { "stopped" }
+            ));
+            state_detail.set_text(&if snap.running {
+                format!("Booted {} ago", relative_time(snap.uptime.unwrap_or(0)))
+            } else {
+                "Start the VM to open the application library.".to_string()
+            });
+            meta.set_text(&resource_line(&snap));
+            set_dot(&daemon_dot, snap.connected);
+            daemon_label.set_text(if snap.connected {
+                "Connected"
+            } else {
+                "Disconnected"
+            });
+            stop.set_sensitive(snap.running);
+            pause.set_sensitive(snap.running);
+            primary.set_label(if snap.running {
+                "Open desktop"
+            } else {
+                "Start"
+            });
+
+            let apps = filtered_apps(&snap.apps, filter.get(), &query.borrow());
+            let limit = if current == Mode::Launcher {
+                8
+            } else {
+                usize::MAX
+            };
+            let shown = apps.len().min(limit);
+            count.set_text(&format!("{shown} of {}", apps.len()));
+            fill_grid(&grid, &apps[..shown], &snap.icons_dir, &vm, snap.running);
+
+            for (button, kind) in filters.iter() {
+                if *kind == filter.get() {
+                    button.add_css_class("seg-selected");
+                } else {
+                    button.remove_css_class("seg-selected");
+                }
+            }
+            for (button, target) in navs.iter() {
+                if *target == Some(current) {
+                    button.add_css_class("nav-selected");
+                } else {
+                    button.remove_css_class("nav-selected");
+                }
+            }
+        }
+    });
+    render();
+
+    let refresh_data: Rc<dyn Fn()> = Rc::new({
+        let snapshot = snapshot.clone();
+        let render = render.clone();
+        let vm = vm.to_string();
+        move || {
+            *snapshot.borrow_mut() = load_snapshot(&vm);
+            render();
+        }
+    });
+    let reload: Rc<dyn Fn()> = Rc::new({
+        let refresh_data = refresh_data.clone();
+        move || {
+            let refresh_data = refresh_data.clone();
+            glib::timeout_add_seconds_local(2, move || {
+                refresh_data();
+                glib::ControlFlow::Break
+            });
+        }
+    });
+
+    {
+        let window = window.clone();
+        minimize.connect_clicked(move |_| window.minimize());
+    }
+    {
+        let window = window.clone();
+        maximize.connect_clicked(move |_| {
+            if window.is_maximized() {
+                window.unmaximize();
+            } else {
+                window.maximize();
+            }
+        });
+    }
+    {
+        let window = window.clone();
+        close.connect_clicked(move |_| window.close());
+    }
+
+    {
+        let vm = vm.to_string();
+        let reload = reload.clone();
+        stop.connect_clicked(move |_| {
+            spawn_cli(vec!["stop".into(), vm.clone()]);
+            reload();
+        });
+    }
+    {
+        let vm = vm.to_string();
+        let reload = reload.clone();
+        pause.connect_clicked(move |_| {
+            spawn_cli(vec!["pause".into(), vm.clone()]);
+            reload();
+        });
+    }
+    {
+        let vm = vm.to_string();
+        let snapshot = snapshot.clone();
+        let reload = reload.clone();
+        primary.connect_clicked(move |_| {
+            let running = snapshot.borrow().running;
+            if running {
+                spawn_cli(vec!["desktop".into(), vm.clone()]);
+            } else {
+                spawn_cli(vec!["start".into(), vm.clone()]);
+            }
+            reload();
+        });
+    }
+    {
+        let vm = vm.to_string();
+        let reload = reload.clone();
+        refresh.connect_clicked(move |_| {
+            spawn_cli(vec![
+                "apps".into(),
+                "--name".into(),
+                vm.clone(),
+                "list".into(),
+                "--refresh".into(),
+            ]);
+            reload();
+        });
+    }
+    {
+        let vm = vm.to_string();
+        let reload = reload.clone();
+        rescan.connect_clicked(move |_| {
+            spawn_cli(vec![
+                "apps".into(),
+                "--name".into(),
+                vm.clone(),
+                "list".into(),
+                "--refresh".into(),
+            ]);
+            reload();
+        });
+    }
+    {
+        let render = render.clone();
+        let query = query.clone();
+        search.connect_search_changed(move |entry| {
+            *query.borrow_mut() = entry.text().to_string();
+            render();
+        });
+    }
+    for (button, kind) in filters.iter() {
+        let kind = *kind;
+        let filter = filter.clone();
+        let render = render.clone();
+        button.connect_clicked(move |_| {
+            filter.set(kind);
+            render();
+        });
+    }
+    {
+        let mode = mode.clone();
+        let render = render.clone();
+        nav_launcher.connect_clicked(move |_| {
+            mode.set(Mode::Launcher);
+            render();
+        });
+    }
+    {
+        let mode = mode.clone();
+        let render = render.clone();
+        nav_library.connect_clicked(move |_| {
+            mode.set(Mode::Library);
+            render();
+        });
+    }
+    {
+        let vm = vm.to_string();
+        nav_desktop.connect_clicked(move |_| spawn_cli(vec!["desktop".into(), vm.clone()]));
+    }
+    nav_settings.connect_clicked(move |_| {
+        spawn_cli(vec!["settings".into(), "gui".into()]);
+    });
+    {
+        let vm = vm.to_string();
+        preview.add_controller({
+            let gesture = gtk4::GestureClick::new();
+            gesture.connect_released(move |_, _, _, _| {
+                if snapshot.borrow().running {
+                    spawn_cli(vec!["desktop".into(), vm.clone()]);
+                }
+            });
+            gesture
+        });
+    }
+    {
+        let vm = vm.to_string();
+        clipboard.connect_clicked(move |_| {
+            spawn_cli(vec![
+                "clipboard".into(),
+                "--name".into(),
+                vm.clone(),
+                "sync".into(),
+            ]);
+        });
+    }
+    shared.connect_clicked(move |_| {
+        let dir = home_dir().join("MacXVM/shared");
+        let _ = std::fs::create_dir_all(&dir);
+        spawn_program("xdg-open", vec![dir.display().to_string()]);
+    });
+    {
+        let vm = vm.to_string();
+        audio.connect_clicked(move |_| {
+            spawn_cli(vec![
+                "audio".into(),
+                "--name".into(),
+                vm.clone(),
+                "gui".into(),
+            ]);
+        });
+    }
+    {
+        let window = window.clone();
+        camera.connect_clicked(move |_| {
+            let output = Command::new(cli_path()).args(["camera", "list"]).output();
+            let text = match output {
+                Ok(output) => String::from_utf8_lossy(&output.stdout).trim().to_string(),
+                Err(error) => error.to_string(),
+            };
+            let dialog = gtk4::MessageDialog::builder()
+                .modal(true)
+                .text("Camera devices")
+                .secondary_text(if text.is_empty() {
+                    "No devices reported."
+                } else {
+                    &text
+                })
+                .build();
+            dialog.set_transient_for(Some(&window));
+            dialog.present();
+        });
+    }
+
+    window.set_titlebar(Some(&header));
+    window.set_child(Some(&body));
+    window.present();
 }
 
-fn command_button(label: &str, vm: &str, args: &[&str]) -> Button {
-    let mut all = args.to_vec();
-    all.push(vm);
-    command_button_args(label, &all)
+fn install_css(dark: bool) {
+    let Some(display) = gdk::Display::default() else {
+        return;
+    };
+    let provider = gtk4::CssProvider::new();
+    provider.load_from_data(&css(dark));
+    gtk4::style_context_add_provider_for_display(
+        &display,
+        &provider,
+        gtk4::STYLE_PROVIDER_PRIORITY_APPLICATION,
+    );
 }
 
-fn command_button_args(label: &str, args: &[&str]) -> Button {
-    let button = Button::with_label(label);
-    let args: Vec<String> = args.iter().map(|arg| (*arg).to_string()).collect();
+fn css(dark: bool) -> String {
+    let (bg, surface, raised, hover, sidebar, selected, border, divider, text, text2, text3) =
+        if dark {
+            (
+                "#0E0E10", "#1C1C1E", "#2C2C2E", "#323234", "#161618", "#0F2035", "#3A3A3C",
+                "#2C2C2E", "#F5F5F7", "#A1A1A6", "#9A9A9F",
+            )
+        } else {
+            (
+                "#F5F5F5", "#FFFFFF", "#FFFFFF", "#ECECEE", "#FFFFFF", "#E8F1FF", "#D2D2D7",
+                "#E5E5EA", "#1D1D1F", "#5F5F5F", "#6B6B70",
+            )
+        };
+    let (accent, accent_fill, accent_fg, accent_hover, success, danger, chip, statusbar) = if dark {
+        (
+            "#0A84FF", "#0066CC", "#FFFFFF", "#0055B3", "#76B900", "#FF453A", "#2C2C2E", "#121214",
+        )
+    } else {
+        (
+            "#0066CC", "#0066CC", "#FFFFFF", "#0055B3", "#4D7A00", "#C4001A", "#F2F2F7", "#FAFAFC",
+        )
+    };
+    LAUNCHER_CSS
+        .replace("@BG@", bg)
+        .replace("@SURFACE@", surface)
+        .replace("@RAISED@", raised)
+        .replace("@HOVER@", hover)
+        .replace("@SIDEBAR@", sidebar)
+        .replace("@SELECTED@", selected)
+        .replace("@BORDER@", border)
+        .replace("@DIVIDER@", divider)
+        .replace("@TEXT3@", text3)
+        .replace("@TEXT2@", text2)
+        .replace("@TEXT@", text)
+        .replace("@ACCENT@", accent)
+        .replace("@ACCENTFILL@", accent_fill)
+        .replace("@ACCENTFG@", accent_fg)
+        .replace("@ACCENTHOVER@", accent_hover)
+        .replace("@SUCCESS@", success)
+        .replace("@DANGER@", danger)
+        .replace("@CHIP@", chip)
+        .replace("@STATUSBAR@", statusbar)
+}
+
+fn prefer_dark() -> bool {
+    if std::env::var_os("GTK_THEME").is_some_and(|theme| {
+        theme
+            .to_string_lossy()
+            .to_ascii_lowercase()
+            .contains("dark")
+    }) {
+        return true;
+    }
+    gtk4::Settings::default()
+        .map(|settings| {
+            settings.is_gtk_application_prefer_dark_theme()
+                || settings
+                    .gtk_theme_name()
+                    .is_some_and(|name| name.to_ascii_lowercase().contains("dark"))
+        })
+        .unwrap_or(false)
+}
+
+fn load_snapshot(vm: &str) -> Snapshot {
+    let paths = Paths::discover().ok();
+    let vm_paths = VmPaths::discover(vm).ok();
+    let running = vm_paths.as_ref().is_some_and(VmPaths::is_running);
+    let connected = vm_paths
+        .as_ref()
+        .is_some_and(|vm| ControlClient::connect(&vm.daemon_control).is_ok());
+    let uptime = if running {
+        vm_paths
+            .as_ref()
+            .and_then(|vm| std::fs::metadata(&vm.pidfile).ok())
+            .and_then(|meta| meta.modified().ok())
+            .and_then(|time| time.elapsed().ok())
+            .map(|elapsed| elapsed.as_secs())
+    } else {
+        None
+    };
+    let (cpus, memory, resolution) = reims_resources(vm);
+    let apps = paths
+        .as_ref()
+        .map(|paths| load_apps(paths, vm))
+        .unwrap_or_default();
+    let icons_dir = paths.as_ref().map(Paths::icons_dir).unwrap_or_default();
+    Snapshot {
+        vm: vm.to_string(),
+        running,
+        connected,
+        uptime,
+        cpus,
+        memory,
+        resolution,
+        apps,
+        icons_dir,
+    }
+}
+
+fn load_apps(paths: &Paths, vm: &str) -> Vec<App> {
+    let Ok(raw) = std::fs::read_to_string(paths.app_cache(vm)) else {
+        return Vec::new();
+    };
+    let Ok(value) = serde_json::from_str::<serde_json::Value>(&raw) else {
+        return Vec::new();
+    };
+    value
+        .get("apps")
+        .and_then(serde_json::Value::as_array)
+        .map(|apps| {
+            apps.iter()
+                .filter_map(|app| {
+                    Some(App {
+                        name: app.get("name")?.as_str()?.to_string(),
+                        bundle_id: app.get("bundle_id")?.as_str()?.to_string(),
+                        version: app
+                            .get("version")
+                            .and_then(serde_json::Value::as_str)
+                            .unwrap_or("")
+                            .to_string(),
+                        built_in: app
+                            .get("built_in")
+                            .and_then(serde_json::Value::as_bool)
+                            .unwrap_or(false),
+                        path: app
+                            .get("path")
+                            .and_then(serde_json::Value::as_str)
+                            .unwrap_or("")
+                            .to_string(),
+                    })
+                })
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+fn reims_resources(vm: &str) -> (Option<String>, Option<String>, Option<String>) {
+    let Ok(paths) = Paths::discover() else {
+        return (None, None, None);
+    };
+    let Ok(ctl) = ReimsCtl::discover(&paths) else {
+        return (None, None, None);
+    };
+    let Ok(show) = ctl.show(vm) else {
+        return (None, None, None);
+    };
+    let mut cpus = None;
+    let mut memory = None;
+    let mut resolution = None;
+    for line in show.lines() {
+        let line = line.trim();
+        if line.starts_with("cpus ") {
+            cpus = line.split_whitespace().last().map(str::to_string);
+        } else if line.starts_with("memory ") {
+            memory = line.split_whitespace().last().map(|value| {
+                value
+                    .strip_suffix('G')
+                    .map(|number| format!("{number} GB"))
+                    .unwrap_or_else(|| value.to_string())
+            });
+        } else if let Some(index) = line.find("opening at ") {
+            let rest = &line[index + "opening at ".len()..];
+            resolution = rest
+                .split_whitespace()
+                .next()
+                .map(|value| value.trim_end_matches(',').to_string());
+        }
+    }
+    (cpus, memory, resolution)
+}
+
+fn subtitle_text(snapshot: &Snapshot, mode: Mode) -> String {
+    match mode {
+        Mode::Launcher => {
+            let state = if snapshot.running {
+                format!("running {}", short_time(snapshot.uptime.unwrap_or(0)))
+            } else {
+                "stopped".to_string()
+            };
+            format!("{} · macOS · {state}", snapshot.vm)
+        }
+        Mode::Library => format!("{} · macOS · {} apps", snapshot.vm, snapshot.apps.len()),
+    }
+}
+
+fn resource_line(snapshot: &Snapshot) -> String {
+    let mut parts = Vec::new();
+    if let Some(cpus) = &snapshot.cpus {
+        parts.push(format!("{cpus} vCPU"));
+    }
+    if let Some(memory) = &snapshot.memory {
+        parts.push(format!("{memory} RAM"));
+    }
+    if let Some(resolution) = &snapshot.resolution {
+        parts.push(resolution.clone());
+    }
+    parts.push("~/MacXVM shared".into());
+    parts.join(" · ")
+}
+
+fn relative_time(seconds: u64) -> String {
+    if seconds < 60 {
+        "less than a minute".into()
+    } else if seconds < 3600 {
+        format!("{} minutes", seconds / 60)
+    } else {
+        format!("{}h {:02}m", seconds / 3600, (seconds % 3600) / 60)
+    }
+}
+
+fn short_time(seconds: u64) -> String {
+    if seconds < 3600 {
+        format!("{}m", (seconds / 60).max(1))
+    } else {
+        format!("{}h {:02}m", seconds / 3600, (seconds % 3600) / 60)
+    }
+}
+
+fn filtered_apps(apps: &[App], filter: FilterKind, query: &str) -> Vec<App> {
+    let query = query.trim().to_ascii_lowercase();
+    apps.iter()
+        .filter(|app| match filter {
+            FilterKind::All => true,
+            FilterKind::BuiltIn => app.built_in,
+            FilterKind::User => !app.built_in,
+        })
+        .filter(|app| query.is_empty() || app.name.to_ascii_lowercase().contains(&query))
+        .cloned()
+        .collect()
+}
+
+fn fill_grid(grid: &Grid, apps: &[App], icons_dir: &Path, vm: &str, running: bool) {
+    while let Some(child) = grid.first_child() {
+        grid.remove(&child);
+    }
+    if apps.is_empty() {
+        let empty = UiBox::new(Orientation::Vertical, 4);
+        empty.set_margin_top(18);
+        empty.set_margin_bottom(18);
+        empty.append(&label("Library is empty", "empty-title"));
+        empty.append(&label(
+            "Provision the guest and rescan to find installed applications.",
+            "caption",
+        ));
+        grid.attach(&empty, 0, 0, 4, 1);
+        return;
+    }
+    for (index, app) in apps.iter().enumerate() {
+        let tile = app_tile(app, icons_dir, vm, running);
+        grid.attach(&tile, (index % 4) as i32, (index / 4) as i32, 1, 1);
+    }
+}
+
+fn app_tile(app: &App, icons_dir: &Path, vm: &str, running: bool) -> Button {
+    let button = Button::new();
+    button.add_css_class("tile");
+    button.set_height_request(80);
+    button.set_hexpand(true);
+    button.set_tooltip_text(Some(&app.path));
+    button.set_sensitive(running);
+    let body = UiBox::new(Orientation::Vertical, 2);
+    body.append(&app_image(app, icons_dir));
+    let name = label(&app.name, "tile-name");
+    name.set_halign(Align::Start);
+    name.set_ellipsize(gtk4::pango::EllipsizeMode::End);
+    body.append(&name);
+    let version = label(&app.version, "tile-version");
+    version.set_halign(Align::Start);
+    body.append(&version);
+    button.set_child(Some(&body));
+    let vm = vm.to_string();
+    let bundle = app.bundle_id.clone();
     button.connect_clicked(move |_| {
-        let _ = Command::new(cli_path()).args(&args).spawn();
+        spawn_cli(vec![
+            "apps".into(),
+            "--name".into(),
+            vm.clone(),
+            "launch".into(),
+            bundle.clone(),
+        ]);
     });
     button
 }
 
-fn status_text(vm: &str) -> String {
-    let mut out = String::new();
-    match Paths::discover() {
-        Ok(paths) => match ReimsCtl::discover(&paths) {
-            Ok(ctl) => match ctl.list() {
-                Ok(list) => out.push_str(&list),
-                Err(error) => out.push_str(&format!("reims-ctl: {error}\n")),
-            },
-            Err(error) => out.push_str(&format!("reims-ctl: {error}\n")),
-        },
-        Err(error) => out.push_str(&format!("state: {error}\n")),
+fn app_image(app: &App, icons_dir: &Path) -> Image {
+    if let Some(bytes) = bundled_icon(app) {
+        if let Some(texture) = texture_from_bytes(bytes) {
+            let image = Image::from_paintable(Some(&texture));
+            image.set_pixel_size(42);
+            image.set_halign(Align::Start);
+            return image;
+        }
     }
-    match VmPaths::discover(vm) {
-        Ok(paths) => out.push_str(&format!(
-            "vm {}: {} (pid {:?})\n",
-            paths.name,
-            if paths.is_running() {
-                "running"
+    if let Some(texture) = cached_icon(app, icons_dir) {
+        let image = Image::from_paintable(Some(&texture));
+        image.set_pixel_size(42);
+        image.set_halign(Align::Start);
+        return image;
+    }
+    let image = Image::from_icon_name("application-x-executable");
+    image.set_pixel_size(42);
+    image.set_halign(Align::Start);
+    image.add_css_class("tile-icon");
+    image
+}
+
+fn bundled_icon(app: &App) -> Option<&'static [u8]> {
+    let name = app.name.as_str();
+    let bundle = app.bundle_id.as_str();
+    if bundle == "com.apple.Safari" || name == "Safari" {
+        Some(SAFARI_ICON)
+    } else if bundle.starts_with("com.apple.dt.Xcode") || name == "Xcode" {
+        Some(XCODE_ICON)
+    } else if bundle == "com.apple.finder" || name == "Finder" {
+        Some(FINDER_ICON)
+    } else if bundle == "com.apple.Terminal" || name == "Terminal" {
+        Some(TERMINAL_ICON)
+    } else if bundle == "com.apple.Notes" || name == "Notes" {
+        Some(NOTES_ICON)
+    } else if bundle == "com.apple.Photos" || name == "Photos" {
+        Some(PHOTOS_ICON)
+    } else if bundle == "com.apple.MobileSMS" || name == "Messages" {
+        Some(MESSAGES_ICON)
+    } else if bundle == "com.apple.systempreferences"
+        || name == "System Settings"
+        || name == "System Preferences"
+    {
+        Some(SETTINGS_ICON)
+    } else if bundle == "com.apple.mail" || name == "Mail" {
+        Some(MAIL_ICON)
+    } else if bundle == "com.apple.iCal" || name == "Calendar" {
+        Some(CALENDAR_ICON)
+    } else if bundle == "com.apple.Music" || name == "Music" {
+        Some(MUSIC_ICON)
+    } else if bundle == "com.apple.AppStore" || name == "App Store" {
+        Some(APP_STORE_ICON)
+    } else {
+        None
+    }
+}
+
+fn cached_icon(app: &App, icons_dir: &Path) -> Option<gdk::Texture> {
+    let slug: String = app
+        .bundle_id
+        .chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || c == '.' || c == '-' {
+                c
             } else {
-                "stopped"
-            },
-            paths.pid()
-        )),
-        Err(error) => out.push_str(&format!("vm {vm}: {error}\n")),
+                '-'
+            }
+        })
+        .collect();
+    if slug.is_empty() {
+        return None;
     }
-    out
+    gdk::Texture::from_filename(icons_dir.join(format!("{slug}.png"))).ok()
+}
+
+fn texture_from_bytes(bytes: &'static [u8]) -> Option<gdk::Texture> {
+    gdk::Texture::from_bytes(&glib::Bytes::from_static(bytes)).ok()
+}
+
+fn machine_card(vm: &str, dark: bool) -> (UiBox, UiBox) {
+    let card = UiBox::new(Orientation::Horizontal, 10);
+    card.add_css_class("machine-card");
+    card.append(&mark(24, dark));
+    let text = UiBox::new(Orientation::Vertical, 1);
+    let name_row = UiBox::new(Orientation::Horizontal, 6);
+    let name = label(vm, "machine-name");
+    let dot_holder = UiBox::new(Orientation::Horizontal, 0);
+    name_row.append(&name);
+    name_row.append(&dot_holder);
+    text.append(&name_row);
+    text.append(&label("macOS", "machine-os"));
+    card.append(&text);
+    (card, dot_holder)
+}
+
+fn nav_button(icon: &str, text: &str) -> Button {
+    let button = Button::new();
+    button.add_css_class("nav-button");
+    let row = UiBox::new(Orientation::Horizontal, 10);
+    row.set_margin_start(4);
+    let image = Image::from_icon_name(icon);
+    image.set_pixel_size(16);
+    image.add_css_class("nav-icon");
+    row.append(&image);
+    row.append(&label(text, "nav-label"));
+    button.set_child(Some(&row));
+    button
+}
+
+fn seg_button(text: &str) -> Button {
+    let button = Button::with_label(text);
+    button.add_css_class("seg");
+    button
+}
+
+fn quick_button(icon: &str, title: &str, subtitle: &str) -> Button {
+    let button = Button::new();
+    button.add_css_class("quick");
+    button.set_hexpand(true);
+    button.set_height_request(64);
+    let row = UiBox::new(Orientation::Horizontal, 10);
+    let image = Image::from_icon_name(icon);
+    image.set_pixel_size(20);
+    image.add_css_class("nav-icon");
+    row.append(&image);
+    let text = UiBox::new(Orientation::Vertical, 1);
+    text.append(&label(title, "quick-title"));
+    text.append(&label(subtitle, "quick-sub"));
+    row.append(&text);
+    button.set_child(Some(&row));
+    button
+}
+
+fn window_control(icon: &str) -> Button {
+    let button = Button::from_icon_name(icon);
+    button.add_css_class("window-control");
+    button.set_size_request(24, 24);
+    button
+}
+
+fn label(text: &str, class: &str) -> Label {
+    let label = Label::new(Some(text));
+    label.add_css_class(class);
+    label.set_xalign(0.0);
+    label
+}
+
+fn dot(class: &str) -> UiBox {
+    let dot = UiBox::new(Orientation::Vertical, 0);
+    dot.add_css_class("dot");
+    dot.add_css_class(class);
+    dot.set_size_request(6, 6);
+    dot.set_valign(Align::Center);
+    dot
+}
+
+fn set_dot(dot: &UiBox, ok: bool) {
+    if ok {
+        dot.add_css_class("dot-success");
+        dot.remove_css_class("dot-muted");
+    } else {
+        dot.add_css_class("dot-muted");
+        dot.remove_css_class("dot-success");
+    }
+}
+
+fn cli_path() -> PathBuf {
+    macxvm_backend::find_binary(macxvm_backend::CLI_BINARY)
+        .unwrap_or_else(|| PathBuf::from(macxvm_backend::CLI_BINARY))
+}
+
+fn spawn_cli(args: Vec<String>) {
+    let _ = Command::new(cli_path()).args(args).spawn();
+}
+
+fn spawn_program(program: &str, args: Vec<String>) {
+    let _ = Command::new(program).args(args).spawn();
+}
+
+fn home_dir() -> PathBuf {
+    std::env::var_os("HOME")
+        .map(PathBuf::from)
+        .unwrap_or_default()
+}
+
+fn mark(size: i32, dark: bool) -> DrawingArea {
+    let height = ((size as f64) * 624.0 / 704.0).round() as i32;
+    let area = DrawingArea::new();
+    area.set_content_width(size);
+    area.set_content_height(height.max(1));
+    area.set_draw_func(move |_, cr, width, height| {
+        draw_mark(cr, width as f64, height as f64, dark);
+    });
+    area
+}
+
+fn draw_mark(cr: &CairoContext, width: f64, height: f64, dark: bool) {
+    let sx = width / 704.0;
+    let sy = height / 624.0;
+    let radius = 88.0 * sx;
+    rounded_rect(cr, width, height, radius);
+    if dark {
+        cr.set_source_rgb(0.0, 0.0, 0.0);
+    } else {
+        cr.set_source_rgb(1.0, 1.0, 1.0);
+    }
+    let _ = cr.fill_preserve();
+    let border = if dark {
+        (0.42, 0.42, 0.44)
+    } else {
+        (0.23, 0.23, 0.24)
+    };
+    cr.set_source_rgb(border.0, border.1, border.2);
+    cr.set_line_width((2.0 * sx).max(1.0));
+    let _ = cr.stroke();
+
+    let chrome = if dark {
+        (0.96, 0.96, 0.97)
+    } else {
+        (0.11, 0.11, 0.12)
+    };
+    cr.set_source_rgb(chrome.0, chrome.1, chrome.2);
+    cr.set_line_width(6.0 * sx);
+    cr.move_to(0.0, 96.0 * sy);
+    cr.line_to(width, 96.0 * sy);
+    let _ = cr.stroke();
+
+    let dot_color = if dark {
+        (0.96, 0.96, 0.97)
+    } else {
+        (0.53, 0.53, 0.55)
+    };
+    cr.set_source_rgb(dot_color.0, dot_color.1, dot_color.2);
+    for x in [56.0, 108.0, 160.0] {
+        cr.arc(x * sx, 48.0 * sy, 16.0 * sx, 0.0, std::f64::consts::TAU);
+        let _ = cr.fill();
+    }
+
+    cr.set_source_rgb(0.0, 0.478, 1.0);
+    cr.set_line_width(88.0 * sx);
+    cr.set_line_cap(LineCap::Round);
+    cr.move_to(212.0 * sx, 220.0 * sy);
+    cr.line_to(492.0 * sx, 500.0 * sy);
+    let _ = cr.stroke();
+    cr.move_to(492.0 * sx, 220.0 * sy);
+    cr.line_to(212.0 * sx, 500.0 * sy);
+    let _ = cr.stroke();
+
+    cr.set_source_rgb(0.463, 0.725, 0.0);
+    cr.arc(
+        352.0 * sx,
+        360.0 * sy,
+        30.0 * sx,
+        0.0,
+        std::f64::consts::TAU,
+    );
+    let _ = cr.fill();
+}
+
+fn rounded_rect(cr: &CairoContext, width: f64, height: f64, radius: f64) {
+    use std::f64::consts::{FRAC_PI_2, PI};
+    let r = radius.min(width / 2.0).min(height / 2.0);
+    cr.new_sub_path();
+    cr.arc(width - r, r, r, -FRAC_PI_2, 0.0);
+    cr.arc(width - r, height - r, r, 0.0, FRAC_PI_2);
+    cr.arc(r, height - r, r, FRAC_PI_2, PI);
+    cr.arc(r, r, r, PI, 3.0 * FRAC_PI_2);
+    cr.close_path();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn app(name: &str, bundle_id: &str, built_in: bool) -> App {
+        App {
+            name: name.into(),
+            bundle_id: bundle_id.into(),
+            version: "1.0".into(),
+            built_in,
+            path: format!("/Applications/{name}.app"),
+        }
+    }
+
+    #[test]
+    fn filters_follow_the_segment_and_the_query() {
+        let apps = vec![
+            app("Safari", "com.apple.Safari", true),
+            app("Xcode", "com.apple.dt.Xcode", false),
+        ];
+        assert_eq!(filtered_apps(&apps, FilterKind::All, "xco").len(), 1);
+        assert_eq!(
+            filtered_apps(&apps, FilterKind::BuiltIn, "")
+                .first()
+                .unwrap()
+                .name,
+            "Safari"
+        );
+        assert_eq!(
+            filtered_apps(&apps, FilterKind::User, "")
+                .first()
+                .unwrap()
+                .name,
+            "Xcode"
+        );
+    }
+
+    #[test]
+    fn the_resource_line_drops_missing_values() {
+        let mut snapshot = Snapshot::default();
+        assert_eq!(resource_line(&snapshot), "~/MacXVM shared");
+        snapshot.cpus = Some("8".into());
+        snapshot.memory = Some("12 GB".into());
+        snapshot.resolution = Some("1920x1080".into());
+        assert_eq!(
+            resource_line(&snapshot),
+            "8 vCPU · 12 GB RAM · 1920x1080 · ~/MacXVM shared"
+        );
+    }
+
+    #[test]
+    fn times_are_human_and_short() {
+        assert_eq!(relative_time(30), "less than a minute");
+        assert_eq!(relative_time(42 * 60), "42 minutes");
+        assert_eq!(short_time(42 * 60), "42m");
+        assert_eq!(short_time(3660), "1h 01m");
+    }
 }

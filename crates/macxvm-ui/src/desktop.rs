@@ -32,10 +32,10 @@ pub fn run_desktop(config: DesktopConfig) -> Result<(), String> {
         .flags(gtk4::gio::ApplicationFlags::NON_UNIQUE)
         .build();
     app.connect_activate(move |app| {
+        gtk4::Window::set_default_icon_name("macxvm");
         let rx = frame_rx.borrow_mut().take();
         build_window(app, &title, rx, input.clone(), super_is_command);
     });
-    gtk4::Window::set_default_icon_name("macxvm");
     app.run_with_args(&["macxvm-desktop"]);
     Ok(())
 }

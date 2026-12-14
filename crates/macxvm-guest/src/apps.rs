@@ -15,6 +15,8 @@ pub struct AppEntry {
     pub bundle_id: String,
     #[serde(default)]
     pub built_in: bool,
+    #[serde(default)]
+    pub version: String,
 }
 
 pub fn name_from_path(path: &str) -> String {
@@ -26,19 +28,20 @@ pub fn name_from_path(path: &str) -> String {
 }
 
 pub fn list_script() -> &'static str {
-    "mdfind \"kMDItemContentType == 'com.apple.application-bundle'\" 2>/dev/null | while IFS= read -r p; do id=$(mdls -raw -name kMDItemCFBundleIdentifier \"$p\" 2>/dev/null); case \"$id\" in ''|'(null)') ;; *) printf '%s\\t%s\\n' \"$id\" \"$p\" ;; esac; done"
+    "mdfind \"kMDItemContentType == 'com.apple.application-bundle'\" 2>/dev/null | while IFS= read -r p; do id=$(mdls -raw -name kMDItemCFBundleIdentifier \"$p\" 2>/dev/null); ver=$(mdls -raw -name kMDItemVersion \"$p\" 2>/dev/null); case \"$ver\" in ''|'(null)') ver='' ;; esac; case \"$id\" in ''|'(null)') ;; *) printf '%s\\t%s\\t%s\\n' \"$id\" \"$p\" \"$ver\" ;; esac; done"
 }
 
 pub fn parse_tsv(output: &str) -> Vec<AppEntry> {
     let mut apps = Vec::new();
     for line in output.lines() {
-        let mut fields = line.splitn(2, '\t');
+        let mut fields = line.splitn(3, '\t');
         let Some(bundle) = fields.next().map(str::trim) else {
             continue;
         };
         let Some(path) = fields.next().map(str::trim) else {
             continue;
         };
+        let version = fields.next().unwrap_or("").trim().to_string();
         if bundle.is_empty()
             || bundle == "(null)"
             || bundle == "null"
@@ -52,6 +55,7 @@ pub fn parse_tsv(output: &str) -> Vec<AppEntry> {
             name: name_from_path(path),
             path: path.to_string(),
             built_in: path.starts_with("/System/Applications"),
+            version,
         });
     }
     apps.sort_by(|a, b| a.name.cmp(&b.name));
@@ -224,6 +228,7 @@ mod tests {
             name: "Safari".into(),
             path: "/Applications/Safari.app".into(),
             built_in: false,
+            version: "17.4".into(),
         };
         let entry = desktop_entry(
             &app,
@@ -248,6 +253,7 @@ mod tests {
             name: "Safari".into(),
             path: "/Applications/Safari.app".into(),
             built_in: false,
+            version: "17.4".into(),
         }]);
         cache.save(&path).unwrap();
         let loaded = AppCache::load(&path).unwrap();
@@ -258,12 +264,13 @@ mod tests {
     #[test]
     fn built_in_apps_are_classified_by_path() {
         let apps = parse_tsv(
-            "com.apple.Safari\t/Applications/Safari.app\n\
-             com.apple.Mail\t/System/Applications/Mail.app\n",
+            "com.apple.Safari\t/Applications/Safari.app\t17.4\n\
+             com.apple.Mail\t/System/Applications/Mail.app\t15.0\n",
         );
         assert_eq!(apps[0].name, "Mail");
         assert!(apps[0].built_in);
         assert_eq!(apps[1].name, "Safari");
+        assert_eq!(apps[1].version, "17.4");
         assert!(!apps[1].built_in);
     }
 

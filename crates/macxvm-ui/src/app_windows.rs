@@ -61,6 +61,7 @@ pub fn run_app_windows(config: AppWindowsConfig) -> Result<(), String> {
     let title = Rc::new(config.title);
     let super_is_command = config.super_is_command;
     app.connect_activate(move |app| {
+        gtk4::Window::set_default_icon_name("macxvm");
         let hold = app.hold();
         let frame_rx = frame_rx.borrow_mut().take();
         let list_rx = list_rx.borrow_mut().take();
@@ -99,7 +100,6 @@ pub fn run_app_windows(config: AppWindowsConfig) -> Result<(), String> {
             }
         });
     });
-    gtk4::Window::set_default_icon_name("macxvm");
     app.run_with_args(&["macxvm-apps"]);
     Ok(())
 }

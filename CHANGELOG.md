@@ -5,6 +5,13 @@ Go/AMD-VFIO history is in [docs/legacy-go/CHANGELOG.md](docs/legacy-go/CHANGELOG
 
 ## [Unreleased]
 
+### Added
+
+- Implement the launcher design from the supplied FigCraft deliverable: themed
+  header and sidebar, running/stopped hero, app library with search and filters,
+  quick actions, daemon card and status bar; guest app versions are cached for
+  the tiles.
+
 ## [1.1.1] - 2026-12-13
 
 ### Changed

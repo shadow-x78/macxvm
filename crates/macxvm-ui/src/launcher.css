@@ -1,0 +1,254 @@
+* {
+  font-family: "Inter", "Cantarell", "DejaVu Sans", sans-serif;
+}
+
+window.launcher-window {
+  background-color: @BG@;
+  border-radius: 24px;
+}
+
+window.launcher-window > decoration {
+  border-radius: 24px;
+  box-shadow: 0 24px 60px alpha(black, 0.25);
+}
+
+headerbar.launcher-header {
+  background-image: none;
+  background-color: @SURFACE@;
+  border-bottom: 1px solid @BORDER@;
+  min-height: 48px;
+  padding: 0 16px;
+  box-shadow: none;
+  border-top-left-radius: 24px;
+  border-top-right-radius: 24px;
+}
+
+.title-small {
+  font-size: 13px;
+  font-weight: 600;
+  color: @TEXT@;
+}
+
+.pill {
+  background-color: @CHIP@;
+  border-radius: 999px;
+  padding: 3px 10px;
+}
+
+.pill-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: @TEXT@;
+}
+
+.dot {
+  border-radius: 999px;
+  min-width: 6px;
+  min-height: 6px;
+}
+
+.dot-success { background-color: @SUCCESS@; }
+.dot-muted { background-color: @TEXT3@; }
+
+.window-control {
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  color: @TEXT2@;
+}
+
+.window-control:hover { background-color: @HOVER@; }
+
+.sidebar {
+  background-color: @SIDEBAR@;
+  border-right: 1px solid @DIVIDER@;
+  border-bottom-left-radius: 24px;
+}
+
+.sidebar-section {
+  font-size: 11px;
+  font-weight: 600;
+  color: @TEXT3@;
+}
+
+.machine-card {
+  background-color: @SURFACE@;
+  border: 1px solid @BORDER@;
+  border-radius: 10px;
+  padding: 10px;
+}
+
+.machine-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: @TEXT@;
+}
+
+.machine-os {
+  font-size: 11px;
+  color: @TEXT2@;
+}
+
+button.nav-button {
+  background-image: none;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  padding: 6px 8px;
+}
+
+.nav-button:hover { background-color: @HOVER@; }
+.nav-selected { background-color: @SELECTED@; }
+.nav-selected .nav-label, .nav-selected .nav-icon { color: @ACCENT@; }
+.nav-label { font-size: 13px; color: @TEXT@; }
+.nav-icon { color: @TEXT2@; }
+
+.daemon-card {
+  background-color: @SURFACE@;
+  border: 1px solid @BORDER@;
+  border-radius: 10px;
+  padding: 10px;
+}
+
+.caption { font-size: 11px; color: @TEXT2@; }
+.tertiary { font-size: 11px; color: @TEXT3@; }
+.body-strong { font-size: 12px; font-weight: 600; color: @TEXT@; }
+
+.content { padding: 20px 24px 12px 24px; }
+.page-title { font-size: 20px; font-weight: 700; color: @TEXT@; }
+.section-title { font-size: 16px; font-weight: 600; color: @TEXT@; }
+
+.card {
+  background-color: @SURFACE@;
+  border: 1px solid @BORDER@;
+  border-radius: 12px;
+}
+
+.hero { padding: 20px; }
+.state-title { font-size: 16px; font-weight: 600; color: @TEXT@; }
+.meta-label { font-size: 12px; font-weight: 600; color: @TEXT@; }
+.meta { font-size: 12px; color: @TEXT2@; }
+
+button.primary {
+  background-image: none;
+  background-color: @ACCENTFILL@;
+  color: @ACCENTFG@;
+  border: none;
+  border-radius: 8px;
+  padding: 6px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: none;
+}
+
+button.primary label { color: @ACCENTFG@; }
+button.primary:hover { background-image: none; background-color: @ACCENTHOVER@; }
+
+button.outline {
+  background-image: none;
+  background-color: @RAISED@;
+  color: @TEXT@;
+  border: 1px solid @BORDER@;
+  border-radius: 8px;
+  padding: 6px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: none;
+}
+
+button.outline:hover { background-image: none; background-color: @HOVER@; }
+
+button.danger-text {
+  background-image: none;
+  background: transparent;
+  border: none;
+  color: @DANGER@;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 8px;
+  box-shadow: none;
+}
+
+button.danger-text:hover { background-color: @HOVER@; border-radius: 8px; }
+
+.search {
+  background-color: @RAISED@;
+  border: 1px solid @BORDER@;
+  border-radius: 8px;
+  min-height: 28px;
+  font-size: 12px;
+}
+
+.search text { color: @TEXT@; }
+
+.segmented {
+  background-color: @RAISED@;
+  border: 1px solid @BORDER@;
+  border-radius: 8px;
+  padding: 2px;
+}
+
+button.seg {
+  background-image: none;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  padding: 3px 10px;
+  font-size: 11px;
+  color: @TEXT2@;
+}
+
+.seg-selected { background-color: @ACCENTFILL@; color: @ACCENTFG@; }
+.seg-selected:hover { background-color: @ACCENTHOVER@; }
+
+button.tile {
+  background-image: none;
+  background-color: @SURFACE@;
+  border: 1px solid @BORDER@;
+  border-radius: 10px;
+  padding: 8px 12px;
+}
+
+.tile:hover { background-color: @HOVER@; }
+.tile-name { font-size: 13px; font-weight: 600; color: @TEXT@; }
+.tile-version { font-size: 11px; color: @TEXT2@; }
+.tile-icon { color: @TEXT2@; }
+.empty-title { font-size: 14px; font-weight: 600; color: @TEXT@; }
+
+button.quick {
+  background-image: none;
+  background-color: @SURFACE@;
+  border: 1px solid @BORDER@;
+  border-radius: 10px;
+  padding: 12px;
+}
+
+.quick:hover { background-color: @HOVER@; }
+.quick-title { font-size: 12px; font-weight: 600; color: @TEXT@; }
+.quick-sub { font-size: 11px; color: @TEXT2@; }
+
+.preview {
+  background-color: @RAISED@;
+  border: 1px solid @BORDER@;
+  border-radius: 10px;
+  padding: 10px;
+}
+
+.preview-label { font-size: 11px; color: @TEXT2@; }
+
+.statusbar {
+  background-color: @STATUSBAR@;
+  border-top: 1px solid @DIVIDER@;
+  border-bottom-right-radius: 24px;
+  min-height: 28px;
+  padding: 0 12px;
+}
+
+.mono {
+  font-family: "Noto Sans Mono", monospace;
+  font-size: 10px;
+  color: @TEXT3@;
+}
