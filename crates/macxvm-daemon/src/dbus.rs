@@ -125,11 +125,12 @@ pub fn start(control_socket: PathBuf, stop: Arc<AtomicBool>) {
         let service = Service {
             client: Mutex::new(client),
         };
-        let connection = match zbus::blocking::connection::Builder::session().and_then(|builder| {
-            builder
-                .name(BUS_NAME)?
-                .serve_at(OBJECT_PATH, service)?
+        let connection = match zbus::block_on(async {
+            zbus::connection::Builder::session()
+                .name(BUS_NAME)
+                .serve_at(OBJECT_PATH, service)
                 .build()
+                .await
         }) {
             Ok(connection) => connection,
             Err(error) => {

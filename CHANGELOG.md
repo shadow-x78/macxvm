@@ -5,12 +5,31 @@ Go/AMD-VFIO history is in [docs/legacy-go/CHANGELOG.md](docs/legacy-go/CHANGELOG
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-14
+
 ### Added
 
-- Implement the launcher design from the supplied FigCraft deliverable: themed
-  header and sidebar, running/stopped hero, app library with search and filters,
-  quick actions, daemon card and status bar; guest app versions are cached for
-  the tiles.
+- The launcher design from the supplied FigCraft deliverable: themed custom
+  header and sidebar, running/stopped hero with desktop preview, app library
+  with search, filters, rescan and the full app grid, quick actions, daemon card
+  and status bar, in light and dark.
+- Guest app versions (`kMDItemVersion`) are cached and shown on the app tiles.
+
+### Changed
+
+- `zbus` 6.6 replaces the 5.x D-Bus stack; the deprecated
+  `zbus_names`/`zvariant`/`zvariant_derive` crates are gone.
+- GTK default icon names are set after GTK starts, not before.
+
+### Fixed
+
+- The shared-folder quick action opens `xdg-open` directly instead of passing it
+  through the MacXVM CLI.
+
+### Security
+
+- OSV MCP, `cargo audit` and `cargo deny check` cover the 155 locked crates:
+  no known vulnerabilities and no unmaintained-crate advisories.
 
 ## [1.1.1] - 2026-12-13
 

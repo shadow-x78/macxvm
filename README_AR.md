@@ -8,7 +8,7 @@
 
 تطبيقات macOS أصلية على Linux.
 
-[![الإصدار](https://img.shields.io/badge/version-1.1.1-007AFF?style=for-the-badge&logo=semver)](CHANGELOG.md)
+[![الإصدار](https://img.shields.io/badge/version-1.2.0-007AFF?style=for-the-badge&logo=semver)](CHANGELOG.md)
 [![الرخصة](https://img.shields.io/badge/license-Apache--2.0-1D1D1F?style=for-the-badge)](LICENSE)
 ![Rust](https://img.shields.io/badge/rust-1.85%2B-76B900?style=for-the-badge&logo=rust)
 ![المنصة](https://img.shields.io/badge/platform-Linux%20x86__64-5E5CE6?style=for-the-badge&logo=linux)
@@ -129,13 +129,13 @@
 **Fedora, RHEL, openSUSE (RPM):**
 
 ```bash
-sudo dnf install ./macxvm-1.1.1-1.x86_64.rpm
+sudo dnf install ./macxvm-1.2.0-1.x86_64.rpm
 ```
 
 **Ubuntu, Debian, Linux Mint (DEB):**
 
 ```bash
-sudo apt install ./macxvm_1.1.1_amd64.deb
+sudo apt install ./macxvm_1.2.0_amd64.deb
 ```
 
 نزّل كلتا الحزمتين من [GitHub Releases](https://github.com/shadow-x78/macxvm/releases).
@@ -302,7 +302,7 @@ macxvm/
 3. أضف مدخلًا في `CHANGELOG.md`.
 4. اعمل commit بصيغة `macxvm | <type>: <description>` وافتح pull request مقابل
    `main`. بادئة الإصدار محفوظة لالتزامات الإصدار فقط:
-   `macxvm | v1.1.1 | release: ...`.
+   `macxvm | v1.2.0 | release: ...`.
 
 اقرأ [إرشادات المساهمة](CONTRIBUTING.md) و[مدونة السلوك](CODE_OF_CONDUCT.md).
 أبلغ عن المشكلات عبر [GitHub Issues](https://github.com/shadow-x78/macxvm/issues)

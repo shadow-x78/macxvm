@@ -13,7 +13,7 @@ macxvm-qmp = { path = "../macxvm-qmp" }
 macxvm-vnc = { path = "../macxvm-vnc" }
 macxvm-window = { path = "../macxvm-window" }
 clap.workspace = true
-zbus = "5.19"
+zbus = "6.6"
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true

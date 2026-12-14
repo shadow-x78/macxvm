@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-The current native release line (`1.1.x`) is supported on Linux x86_64 with the
+The current native release line (`1.2.x`) is supported on Linux x86_64 with the
 pinned backend. The archived Go/AMD-VFIO product is at `legacy-go-final` and is
 not supported.
 
@@ -37,10 +37,9 @@ unredacted diagnostics. Use `macxvm diagnose` only after reviewing its redaction
 ## Dependency audit
 
 Every release is scanned with `cargo audit`, `cargo deny check` and the OSV
-database (via MCP) over the locked crates. The 1.1.1 scan covers 168 locked
-crates and reports no known vulnerabilities. Three unmaintained-crate advisories
-remain on the `zbus` 5 chain (`zbus_names`, `zvariant`, `zvariant_derive`); they
-are tracked in `deny.toml` and are not exploitable in this codebase.
+database (via MCP) over the locked crates. The 1.2.0 scan covers 155 locked
+crates and reports no known vulnerabilities and no unmaintained-crate advisories;
+the `zbus` 6 migration removed the deprecated `zbus_names`/`zvariant` chain.
 
 The pinned reims-vgpu/QEMU/metal2vulkan sources are not Rust dependencies; they
 are built from hash-locked patches and covered by `macxvm backend verify`.
