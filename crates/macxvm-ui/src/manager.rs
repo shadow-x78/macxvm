@@ -6,11 +6,10 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::rc::Rc;
 
-use gtk4::cairo::{Context as CairoContext, LineCap};
 use gtk4::prelude::*;
 use gtk4::{
-    gdk, glib, Align, Application, ApplicationWindow, Box as UiBox, Button, DrawingArea, Grid,
-    HeaderBar, Image, Label, Orientation, SearchEntry, Separator,
+    gdk, glib, Align, Application, ApplicationWindow, Box as UiBox, Button, Grid, HeaderBar, Image,
+    Label, Orientation, SearchEntry, Separator,
 };
 use macxvm_backend::{Paths, ReimsCtl, SettingsStore, VmPaths};
 use macxvm_daemon::protocol::ControlClient;
@@ -29,6 +28,8 @@ const CALENDAR_ICON: &[u8] = include_bytes!("../assets/apps/calendar.png");
 const MUSIC_ICON: &[u8] = include_bytes!("../assets/apps/music.png");
 const APP_STORE_ICON: &[u8] = include_bytes!("../assets/apps/app-store.png");
 const REFRESH_LIGHT: &[u8] = include_bytes!("../assets/refresh-on-light.png");
+const MARK_LIGHT: &[u8] = include_bytes!("../assets/mark-light.png");
+const MARK_DARK: &[u8] = include_bytes!("../assets/mark-dark.png");
 const REFRESH_DARK: &[u8] = include_bytes!("../assets/refresh-on-dark.png");
 
 #[derive(Clone)]
@@ -220,7 +221,7 @@ fn build_window(app: &Application, vm: &str) {
     hero_left.append(&state_row);
     hero_left.append(&state_detail);
     let state_spacer = UiBox::new(Orientation::Vertical, 0);
-    state_spacer.set_vexpand(true);
+    state_spacer.set_size_request(-1, 40);
     hero_left.append(&state_spacer);
     let gpu_row = UiBox::new(Orientation::Horizontal, 8);
     gpu_row.append(&dot("dot-success"));
@@ -1132,89 +1133,20 @@ fn home_dir() -> PathBuf {
         .unwrap_or_default()
 }
 
-fn mark(size: i32, dark: bool) -> DrawingArea {
-    let height = ((size as f64) * 624.0 / 704.0).round() as i32;
-    let area = DrawingArea::new();
-    area.set_content_width(size);
-    area.set_content_height(height.max(1));
-    area.set_draw_func(move |_, cr, width, height| {
-        draw_mark(cr, width as f64, height as f64, dark);
-    });
-    area
-}
-
-fn draw_mark(cr: &CairoContext, width: f64, height: f64, dark: bool) {
-    let sx = width / 704.0;
-    let sy = height / 624.0;
-    let radius = 88.0 * sx;
-    rounded_rect(cr, width, height, radius);
-    if dark {
-        cr.set_source_rgb(0.0, 0.0, 0.0);
-    } else {
-        cr.set_source_rgb(1.0, 1.0, 1.0);
+fn mark(size: i32, dark: bool) -> Image {
+    let bytes = if dark { MARK_DARK } else { MARK_LIGHT };
+    match texture_from_bytes(bytes) {
+        Some(texture) => {
+            let image = Image::from_paintable(Some(&texture));
+            image.set_pixel_size(size);
+            image
+        }
+        None => {
+            let image = Image::from_icon_name("application-x-executable");
+            image.set_pixel_size(size);
+            image
+        }
     }
-    let _ = cr.fill_preserve();
-    let border = if dark {
-        (0.42, 0.42, 0.44)
-    } else {
-        (0.23, 0.23, 0.24)
-    };
-    cr.set_source_rgb(border.0, border.1, border.2);
-    cr.set_line_width((2.0 * sx).max(1.0));
-    let _ = cr.stroke();
-
-    let chrome = if dark {
-        (0.96, 0.96, 0.97)
-    } else {
-        (0.11, 0.11, 0.12)
-    };
-    cr.set_source_rgb(chrome.0, chrome.1, chrome.2);
-    cr.set_line_width(6.0 * sx);
-    cr.move_to(0.0, 96.0 * sy);
-    cr.line_to(width, 96.0 * sy);
-    let _ = cr.stroke();
-
-    let dot_color = if dark {
-        (0.96, 0.96, 0.97)
-    } else {
-        (0.53, 0.53, 0.55)
-    };
-    cr.set_source_rgb(dot_color.0, dot_color.1, dot_color.2);
-    for x in [56.0, 108.0, 160.0] {
-        cr.arc(x * sx, 48.0 * sy, 16.0 * sx, 0.0, std::f64::consts::TAU);
-        let _ = cr.fill();
-    }
-
-    cr.set_source_rgb(0.0, 0.478, 1.0);
-    cr.set_line_width(88.0 * sx);
-    cr.set_line_cap(LineCap::Round);
-    cr.move_to(212.0 * sx, 220.0 * sy);
-    cr.line_to(492.0 * sx, 500.0 * sy);
-    let _ = cr.stroke();
-    cr.move_to(492.0 * sx, 220.0 * sy);
-    cr.line_to(212.0 * sx, 500.0 * sy);
-    let _ = cr.stroke();
-
-    cr.set_source_rgb(0.463, 0.725, 0.0);
-    cr.arc(
-        352.0 * sx,
-        360.0 * sy,
-        30.0 * sx,
-        0.0,
-        std::f64::consts::TAU,
-    );
-    let _ = cr.fill();
-}
-
-fn rounded_rect(cr: &CairoContext, width: f64, height: f64, radius: f64) {
-    use std::f64::consts::{FRAC_PI_2, PI};
-    let r = radius.min(width / 2.0).min(height / 2.0);
-    cr.new_sub_path();
-    cr.arc(width - r, r, r, -FRAC_PI_2, 0.0);
-    cr.arc(width - r, height - r, r, 0.0, FRAC_PI_2);
-    cr.arc(r, height - r, r, FRAC_PI_2, PI);
-    cr.arc(r, r, r, PI, 3.0 * FRAC_PI_2);
-    cr.close_path();
 }
 
 #[cfg(test)]

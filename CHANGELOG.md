@@ -5,6 +5,15 @@ Go/AMD-VFIO history is in [docs/legacy-go/CHANGELOG.md](docs/legacy-go/CHANGELOG
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-14
+
+### Fixed
+
+- The launcher uses the supplied MacXVM marks for the header, machine card and
+  desktop preview in both themes.
+- The stopped and empty-library hero keeps its designed height instead of
+  stretching over the empty content area.
+
 ## [1.2.0] - 2026-12-14
 
 ### Added
