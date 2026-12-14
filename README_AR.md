@@ -126,6 +126,13 @@
 <a id="installation"></a>
 ## التثبيت
 
+**Fedora (COPR):**
+
+```bash
+sudo dnf copr enable shadow-x78/macxvm -y
+sudo dnf install macxvm
+```
+
 **Fedora, RHEL, openSUSE (RPM):**
 
 ```bash
@@ -142,9 +149,8 @@ sudo apt install ./macxvm_amd64.deb
 تثبّت الحزمة الملفات التنفيذية ومدخل سطح المكتب والأيقونات والتراخيص والمستندات
 الأصلية؛ ولا يُضمَّن backend الخاص بـ GPU.
 
-تعريفات Fedora COPR وUbuntu PPA جاهزة في `.packit.yaml` و`debian/`. وإلى أن
-تُنشر تلك المستودعات استخدم حزم الإصدار أعلاه؛ وخطوات التغليف في
-[docs/PACKAGING.md](docs/PACKAGING.md).
+مستودع Fedora COPR منشور لـ Fedora 43 و44 و45. تغليف Ubuntu PPA جاهز في
+`debian/`؛ وخطوات التغليف في [docs/PACKAGING.md](docs/PACKAGING.md).
 
 **من المصدر:**
 

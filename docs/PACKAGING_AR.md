@@ -43,8 +43,8 @@
 | القناة | الصيغة | الإعداد | الحالة |
 | --- | --- | --- | --- |
 | إصدارات GitHub | RPM وDEB وأرشيف مصدر | `.github/workflows/release.yml` | منشور للإصدار `v1.2.5` |
-| Fedora / RHEL / openSUSE | RPM عبر COPR | `data/macxvm-copr.spec`، `.packit.yaml` | جاهز؛ أرسل مشروع COPR |
-| Debian / Ubuntu / Mint | DEB عبر PPA | `debian/` | جاهز؛ ارفع بعد المراجعة |
+| Fedora / RHEL / openSUSE | RPM عبر COPR | `data/macxvm-copr.spec`، `.packit.yaml` | منشور لـ Fedora 43–45 |
+| Debian / Ubuntu / Mint | DEB عبر PPA | `debian/` | جاهز؛ أضف مفتاح SSH في Launchpad وارفع |
 | Linux محليا | RPM وDEB | `macxvm-xtask package` | يعمل |
 | أي Linux | أرشيف مصدر | `macxvm-xtask source` | يعمل |
 
@@ -91,21 +91,18 @@ bash scripts/packit-archive.sh
 
 ## Fedora / RHEL / openSUSE (COPR)
 
-يبني COPR من المصدر ويحتاج حزم Rust المستنسخة:
-
-1. ارفع المستودع إلى GitHub.
-2. أنشئ مشروع COPR باسم `shadow-x78/macxvm`.
-3. اربط المستودع بـ Packit وشغّل `packit build in copr`.
-4. بعد نشر المشروع ثبّت:
+مشروع COPR منشور لـ Fedora 43 و44 و45:
 
 ```bash
 sudo dnf copr enable shadow-x78/macxvm -y
 sudo dnf install macxvm -y
 ```
 
-مواصفة RPM في `data/macxvm-copr.spec`، ويوفر `packit-archive.sh`
-المصدرين `Source0` و`Source1`. تتطلب الحزمة `gtk4` و`vulkan-loader`
-و`openssh-clients` و`tar`. يبني المستخدم backend بعد التثبيت.
+تُرسل البناءات بـ `copr-cli build macxvm <srpm>`؛ و`.packit.yaml` جاهز
+لبناءات طلبات السحب تلقائيًا بعد تثبيت تطبيق Packit. مواصفة RPM في
+`data/macxvm-copr.spec`، ويوفر `packit-archive.sh` المصدرين `Source0`
+و`Source1`. تتطلب الحزمة `gtk4` و`vulkan-loader` و`openssh-clients` و`tar`.
+يبني المستخدم backend بعد التثبيت.
 
 ## Debian / Ubuntu / Linux Mint (.deb)
 

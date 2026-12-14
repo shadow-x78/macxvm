@@ -121,6 +121,13 @@ type, GPU, Vulkan version and every missing prerequisite.
 <a id="installation"></a>
 ## Installation
 
+**Fedora (COPR):**
+
+```bash
+sudo dnf copr enable shadow-x78/macxvm -y
+sudo dnf install macxvm
+```
+
 **Fedora, RHEL, openSUSE (RPM):**
 
 ```bash
@@ -137,9 +144,9 @@ Download both from [GitHub Releases](https://github.com/shadow-x78/macxvm/releas
 The package installs the binaries, desktop entry, icons, licenses and native
 documents; the GPU backend is not bundled.
 
-Fedora COPR and Ubuntu PPA definitions are prepared in `.packit.yaml` and
-`debian/`. Until those repositories are published, use the release packages
-above; the packaging steps are in [docs/PACKAGING.md](docs/PACKAGING.md).
+Fedora COPR is live for Fedora 43, 44 and 45. Ubuntu PPA packaging is prepared
+in `debian/`; the packaging steps are in
+[docs/PACKAGING.md](docs/PACKAGING.md).
 
 **From source:**
 

@@ -43,8 +43,8 @@ update every consumer before tagging:
 | Channel | Format | Configuration | Status |
 | --- | --- | --- | --- |
 | GitHub Releases | RPM, DEB, source | `.github/workflows/release.yml` | Published for `v1.2.5` |
-| Fedora / RHEL / openSUSE | RPM via COPR | `data/macxvm-copr.spec`, `.packit.yaml` | Prepared; submit the COPR project |
-| Debian / Ubuntu / Mint | DEB via PPA | `debian/` | Prepared; upload after review |
+| Fedora / RHEL / openSUSE | RPM via COPR | `data/macxvm-copr.spec`, `.packit.yaml` | Published for Fedora 43–45 |
+| Debian / Ubuntu / Mint | DEB via PPA | `debian/` | Prepared; add the Launchpad SSH key and upload |
 | Local Linux | RPM and DEB | `macxvm-xtask package` | Working |
 | Any Linux | source tarball | `macxvm-xtask source` | Working |
 
@@ -92,19 +92,16 @@ COPR build.
 
 ## Fedora / RHEL / openSUSE (COPR)
 
-COPR builds from source and needs the vendored crates:
-
-1. Push the repository to GitHub.
-2. Create the COPR project `shadow-x78/macxvm`.
-3. Connect the repository to Packit and run `packit build in copr`.
-4. After the project is published, install it:
+The COPR project is published for Fedora 43, 44 and 45:
 
 ```bash
 sudo dnf copr enable shadow-x78/macxvm -y
 sudo dnf install macxvm -y
 ```
 
-The spec is `data/macxvm-copr.spec`; `packit-archive.sh` supplies `Source0` and
+Builds are submitted with `copr-cli build macxvm <srpm>`; `.packit.yaml` is
+ready for automatic pull-request builds once the Packit app is installed. The
+spec is `data/macxvm-copr.spec`; `packit-archive.sh` supplies `Source0` and
 `Source1`. The RPM package requires `gtk4`, `vulkan-loader`, `openssh-clients`
 and `tar`. The backend is built after installation by the user.
 

@@ -4,6 +4,11 @@ All notable changes to MacXVM are recorded here.
 
 ## [Unreleased]
 
+### Changed
+
+- The Fedora COPR repository `shadow-x78/macxvm` is published for Fedora 43,
+  44 and 45.
+
 ## [1.2.5] - 2026-12-14
 
 ### Added

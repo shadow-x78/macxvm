@@ -6,8 +6,8 @@ to the code they package.
 | Channel | Format | Definition | State |
 | --- | --- | --- | --- |
 | GitHub Releases | RPM, DEB, source | `.github/workflows/release.yml` | published for `v1.2.5` |
-| Fedora / RHEL / openSUSE | RPM via COPR | `data/macxvm-copr.spec`, `.packit.yaml` | prepared; create the COPR project |
-| Debian / Ubuntu / Mint | DEB via PPA | `debian/` | prepared; upload after review |
+| Fedora / RHEL / openSUSE | RPM via COPR | `data/macxvm-copr.spec`, `.packit.yaml` | published for Fedora 43–45 |
+| Debian / Ubuntu / Mint | DEB via PPA | `debian/` | prepared; register the Launchpad SSH key and upload |
 | Local | RPM and DEB | `cargo run -p macxvm-xtask -- package --format all` | working |
 | Any Linux | source archive | `cargo run -p macxvm-xtask -- source` | working |
 
