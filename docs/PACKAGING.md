@@ -108,6 +108,9 @@ The spec is `data/macxvm-copr.spec`; `packit-archive.sh` supplies `Source0` and
 `Source1`. The RPM package requires `gtk4`, `vulkan-loader`, `openssh-clients`
 and `tar`. The backend is built after installation by the user.
 
+Packit triggers the COPR build from pull requests. The first successful run
+creates `shadow-x78/macxvm`; later runs refresh the same project.
+
 ## Debian / Ubuntu / Linux Mint (.deb)
 
 The Debian source package lives in `debian/` and uses debhelper. Build it with:

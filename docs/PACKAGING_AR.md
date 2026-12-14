@@ -107,6 +107,9 @@ sudo dnf install macxvm -y
 المصدرين `Source0` و`Source1`. تتطلب الحزمة `gtk4` و`vulkan-loader`
 و`openssh-clients` و`tar`. يبني المستخدم backend بعد التثبيت.
 
+يشغّل Packit بناء COPR من طلبات السحب. أول تشغيل ناجح ينشئ
+`shadow-x78/macxvm`، والتشغيلات التالية تحدّث المشروع نفسه.
+
 ## Debian / Ubuntu / Linux Mint (.deb)
 
 حزمة المصدر Debian في `debian/` وتستخدم debhelper. ابنها بـ:
