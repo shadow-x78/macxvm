@@ -8,8 +8,8 @@ All notable changes to MacXVM are recorded here.
 
 - The Fedora COPR repository `shadow-x78/macxvm` is published for Fedora 43,
   44 and 45.
-- The noble source package for MacXVM is uploaded to `ppa:shadow-x78/ppa`; the
-  Launchpad build succeeded and the package is awaiting publication.
+- The MacXVM PPA packages are published for Ubuntu 24.04 (noble) and 26.04
+  (resolute) in `ppa:shadow-x78/ppa`.
 
 ## [1.2.5] - 2026-12-14
 

@@ -136,8 +136,8 @@ sudo apt update
 sudo apt install macxvm
 ```
 
-Fedora COPR is live for Fedora 43, 44 and 45. The Ubuntu PPA build is
-complete; Launchpad publishes it in batches. Packaging steps are in
+Fedora COPR is live for Fedora 43, 44 and 45. The Ubuntu PPA is live for
+Ubuntu 24.04 (noble) and 26.04 (resolute). Packaging steps are in
 [docs/PACKAGING.md](docs/PACKAGING.md).
 
 **From source:**

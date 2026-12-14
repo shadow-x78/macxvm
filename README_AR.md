@@ -141,8 +141,8 @@ sudo apt update
 sudo apt install macxvm
 ```
 
-مستودع Fedora COPR منشور لـ Fedora 43 و44 و45. بناء Ubuntu PPA مكتمل،
-وينشره Launchpad على دفعات. خطوات التغليف في
+مستودع Fedora COPR منشور لـ Fedora 43 و44 و45. ومستودع Ubuntu PPA منشور
+لـ Ubuntu 24.04 (noble) و26.04 (resolute). خطوات التغليف في
 [docs/PACKAGING.md](docs/PACKAGING.md).
 
 **من المصدر:**

@@ -44,7 +44,7 @@ update every consumer before tagging:
 | --- | --- | --- | --- |
 | GitHub Releases | RPM, DEB, source | `.github/workflows/release.yml` | Published for `v1.2.5` |
 | Fedora / RHEL / openSUSE | RPM via COPR | `data/macxvm-copr.spec`, `.packit.yaml` | Published for Fedora 43–45 |
-| Debian / Ubuntu / Mint | DEB via PPA | `debian/` | Built on Launchpad; awaiting publication to `ppa:shadow-x78/ppa` (noble) |
+| Debian / Ubuntu / Mint | DEB via PPA | `debian/` | Published for Ubuntu 24.04 (noble) and 26.04 (resolute) |
 | Local Linux | RPM and DEB | `macxvm-xtask package` | Working |
 | Any Linux | source tarball | `macxvm-xtask source` | Working |
 
