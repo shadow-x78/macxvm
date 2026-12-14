@@ -144,9 +144,9 @@ Download both from [GitHub Releases](https://github.com/shadow-x78/macxvm/releas
 The package installs the binaries, desktop entry, icons, licenses and native
 documents; the GPU backend is not bundled.
 
-Fedora COPR is live for Fedora 43, 44 and 45. Ubuntu PPA packaging is prepared
-in `debian/`; the packaging steps are in
-[docs/PACKAGING.md](docs/PACKAGING.md).
+Fedora COPR is live for Fedora 43, 44 and 45. The Ubuntu PPA source for noble
+is uploaded to `ppa:shadow-x78/ppa`; the Launchpad build is queued. Packaging
+steps are in [docs/PACKAGING.md](docs/PACKAGING.md).
 
 **From source:**
 
