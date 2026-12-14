@@ -24,3 +24,10 @@ artifacts/mxgpu/package/
 # ── Local Agent Workspace ──
 /.kilo/
 /AGENTS.md
+
+# ── Packaging Output ──
+/prebuilt/
+/vendor/
+/macxvm-*.tar.gz
+/macxvm-vendor-*.tar.zst
+/data/macxvm-vendor-*.tar.zst

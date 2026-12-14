@@ -1,11 +1,26 @@
-# بيئة تشغيل MacXVM الأصلية
+<div align="center">
 
-الحالة: إصدار برمجي 1.2.4؛ أُزيلت شجرة Go وأصبحت وثائق المنتج وCI أصلية. تقرير
-القبول العتادي على مضيف NVIDIA المرجعي هو بوابة دعم العتاد.
+# بيئة التشغيل الأصلية - MacXVM
 
-هذا هو منتج Linux الأصلي. ليس غلافًا ويبًا ولا تنفيذ Go/AMD-VFIO القديم. شجرة
-Go مؤرشفة تحت `docs/legacy-go/` وموسومة `legacy-go-final`؛ ولا يمكن تحويل
-أجهزتها الافتراضية.
+[![الإصدار](https://img.shields.io/badge/version-1.2.5-2563eb?style=flat-square&logo=semver)](../CHANGELOG.md)
+[![الرخصة](https://img.shields.io/badge/license-Apache--2.0-dc2626?style=flat-square)](../LICENSE)
+![Rust](https://img.shields.io/badge/rust-1.85%2B-16a34a?style=flat-square&logo=rust)
+![المنصة](https://img.shields.io/badge/platform-Linux-9333ea?style=flat-square&logo=linux)
+
+</div>
+
+---
+
+## اللغة
+
+<a href="NATIVE.md">🇬🇧 English</a> · <a href="NATIVE_AR.md">🇸🇦 العربية</a>
+
+---
+
+الحالة: إصدار برمجي 1.2.5؛ وثائق المنتج وCI أصلية. تقرير القبول العتادي على
+مضيف NVIDIA المرجعي هو بوابة دعم العتاد.
+
+هذا هو منتج Linux الأصلي. ليس غلافًا ويبًا.
 
 ## البنية
 

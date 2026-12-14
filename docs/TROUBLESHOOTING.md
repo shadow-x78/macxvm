@@ -1,4 +1,21 @@
-# Troubleshooting
+<div align="center">
+
+# Troubleshooting - MacXVM
+
+[![Version](https://img.shields.io/badge/version-1.2.5-2563eb?style=flat-square&logo=semver)](../CHANGELOG.md)
+[![License](https://img.shields.io/badge/license-Apache--2.0-dc2626?style=flat-square)](../LICENSE)
+![Rust](https://img.shields.io/badge/rust-1.85%2B-16a34a?style=flat-square&logo=rust)
+![Platform](https://img.shields.io/badge/platform-Linux-9333ea?style=flat-square&logo=linux)
+
+</div>
+
+---
+
+## Language
+
+<a href="TROUBLESHOOTING.md">🇬🇧 English</a> · <a href="TROUBLESHOOTING_AR.md">🇸🇦 العربية</a>
+
+---
 
 Start with `macxvm doctor` and `macxvm daemon status NAME`. `macxvm diagnose`
 collects the same evidence, redacted, into an archive.

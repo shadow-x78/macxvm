@@ -1,0 +1,26 @@
+Source: macxvm
+Section: utils
+Priority: optional
+Maintainer: shadow-x7 <shadow-x7@red-shadows-rs.com>
+Build-Depends: debhelper-compat (= 13),
+               pkg-config,
+               libgtk-4-dev,
+               cargo,
+               rustc
+Standards-Version: 4.6.2
+Homepage: https://github.com/shadow-x78/macxvm
+Rules-Requires-Root: no
+
+Package: macxvm
+Architecture: any
+Depends: ${shlibs:Depends},
+         ${misc:Depends},
+         libvulkan1,
+         openssh-client,
+         tar,
+         xdg-utils
+Description: Native Linux client for macOS applications
+ MacXVM runs macOS applications on a Linux desktop through a reims-vgpu guest.
+ It provides rootless application windows, a full-desktop fallback, clipboard,
+ WebDAV sharing, audio and diagnostics. The virtual GPU backend is built from
+ pinned source at setup and is not bundled in this package.

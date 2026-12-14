@@ -1,11 +1,10 @@
 # Contributing to MacXVM
 
-The native host is Rust 1.85+ (2021 edition) with GTK4. The Go/AMD-VFIO
-implementation is archived at `legacy-go-final` and is not extended.
+The native host is Rust 1.85+ (2021 edition) with GTK4.
 
 ## Rules
 
-1. **Rust only in the host.** No new Go, no shell wrappers for host logic.
+1. **Rust only in the host.** No shell wrappers for host logic.
 2. **Formatting and lint.** `cargo fmt --all -- --check` and
    `cargo clippy --workspace --all-targets -- -D warnings` must pass.
 3. **Tests.** `cargo test --workspace` must pass. Guest, daemon, protocol,
@@ -19,9 +18,9 @@ implementation is archived at `legacy-go-final` and is not extended.
 6. **Licensing.** Host code is Apache-2.0. reims-vgpu, QEMU and metal2vulkan
    remain separate GPL/LGPL builds from source; do not link them into the host
    binary or ship them in the package.
-7. **Docs.** Update `docs/ARCHITECTURE.md`, `docs/COMMANDS.md` or
-   `docs/TROUBLESHOOTING.md` with every behaviour change. The legacy docs stay
-   under `docs/legacy-go/`.
+7. **Docs.** Update `docs/ARCHITECTURE.md`, `docs/COMMANDS.md`,
+   `docs/PACKAGING.md` or `docs/TROUBLESHOOTING.md` with every behaviour or
+   packaging change.
 8. **Commits.** Keep each change focused; do not push to the main repository
    unless the maintainer asks.
 

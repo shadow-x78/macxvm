@@ -1,4 +1,21 @@
-# Release
+<div align="center">
+
+# Release Process - MacXVM
+
+[![Version](https://img.shields.io/badge/version-1.2.5-2563eb?style=flat-square&logo=semver)](../CHANGELOG.md)
+[![License](https://img.shields.io/badge/license-Apache--2.0-dc2626?style=flat-square)](../LICENSE)
+![Rust](https://img.shields.io/badge/rust-1.85%2B-16a34a?style=flat-square&logo=rust)
+![Platform](https://img.shields.io/badge/platform-Linux-9333ea?style=flat-square&logo=linux)
+
+</div>
+
+---
+
+## Language
+
+<a href="RELEASE.md">🇬🇧 English</a> · <a href="RELEASE_AR.md">🇸🇦 العربية</a>
+
+---
 
 The hardware acceptance report is the hardware gate. Software releases may be
 published from the Phase 6 harness before that report exists; the report is
@@ -35,6 +52,8 @@ The source archive is `target/package/macxvm-<version>-source.tar.gz`, built by
 desktop entry, icon, licenses and native docs; the GPU backend is not bundled.
 Release assets use the published names `macxvm-<version>-source.tar.gz`,
 `macxvm_amd64.deb` and `macxvm_x86_64.rpm`, each with a `.sha256` file.
+COPR and PPA definitions are in `.packit.yaml` and `debian/`; their release
+steps are in [PACKAGING.md](PACKAGING.md).
 
 ## Update manifest
 
@@ -65,6 +84,6 @@ changelog section as notes. Do not push if the gate has not passed.
 
 ## Current
 
-The workspace is `1.2.4` and `v1.2.4` is the current software release. The
+The workspace is `1.2.5` and `v1.2.5` is the current software release. The
 hardware acceptance report on the reference NVIDIA host remains the gate for
 claiming hardware support, not for publishing the software artifacts.

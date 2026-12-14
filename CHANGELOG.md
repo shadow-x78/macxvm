@@ -1,9 +1,31 @@
 # Changelog
 
-All notable changes to the native MacXVM are recorded here. The archived
-Go/AMD-VFIO history is in [docs/legacy-go/CHANGELOG.md](docs/legacy-go/CHANGELOG.md).
+All notable changes to MacXVM are recorded here.
 
 ## [Unreleased]
+
+## [1.2.5] - 2026-12-14
+
+### Added
+
+- Launcher and Settings now use the supplied design icons for navigation,
+  quick actions, search, refresh and window controls, with light and dark
+  variants and exact 16/20/24 px sizing.
+- Motion: mode changes reveal and collapse the hero and quick actions, status
+  dots pulse, scanning feedback pulses the rescan control, and hover/focus
+  states transition instead of switching instantly.
+- Fedora COPR and Debian/Ubuntu packaging definitions: `.packit.yaml`,
+  `data/macxvm-copr.spec`, `debian/` and the version-sync scripts.
+- `docs/PACKAGING.md` and its Arabic translation.
+
+### Changed
+
+- Documentation pages use the Orbiscreen header, badge and language layout.
+- Package metadata installs the architecture, commands and packaging guides.
+
+### Removed
+
+- The archived Go implementation, its documentation, tag and local worktree.
 
 ## [1.2.4] - 2026-12-14
 
@@ -182,8 +204,7 @@ Go/AMD-VFIO history is in [docs/legacy-go/CHANGELOG.md](docs/legacy-go/CHANGELOG
   manager windows.
 - Bench/soak measurement, acceptance harness, redacted diagnostics, RPM/DEB
   packaging, Ed25519-signed self-update and stale-state recovery.
-- WSM attribution, NOTICE, third-party notices and the Arrow/`legacy-go-final`
-  archive of the Go product.
+- WSM attribution, NOTICE and third-party notices.
 
 - Source archive task and release workflow: `xtask source` uses `git archive`
   from the release commit; the release job publishes RPM/DEB, source and
@@ -201,10 +222,7 @@ Go/AMD-VFIO history is in [docs/legacy-go/CHANGELOG.md](docs/legacy-go/CHANGELOG
   the app-window host.
 ### Changed
 
-- The Go tree, resources, scripts and legacy screenshots were removed; the
-  legacy tag retains the complete recoverable product.
-- Documentation is rewritten for the native runtime; old docs remain under
-  `docs/legacy-go/`.
+- Documentation is rewritten for the native runtime.
 - CI now runs Rust formatting, clippy, tests, package builds, patch verification
   and document presence checks.
 

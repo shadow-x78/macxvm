@@ -14,7 +14,7 @@ use macxvm_backend::{SettingsStore, VmPaths};
 
 use crate::manager::{
     display_path, dot, home_dir, install_css, label, machine_card, mark, nav_button, prefer_dark,
-    spawn_cli, spawn_program, watch_theme, window_control,
+    spawn_cli, spawn_program, watch_theme, window_control, ThemedIcon,
 };
 
 pub fn run_settings_gui(path: PathBuf) -> Result<(), String> {
@@ -39,6 +39,7 @@ fn build_window(app: &Application, vm: &str, store: SettingsStore) {
     let dark = prefer_dark();
     let provider = install_css(dark);
     let marks: Rc<RefCell<Vec<(gtk4::Image, i32)>>> = Rc::new(RefCell::new(Vec::new()));
+    let themed_icons: Rc<RefCell<Vec<ThemedIcon>>> = Rc::new(RefCell::new(Vec::new()));
 
     let window = ApplicationWindow::builder()
         .application(app)
@@ -61,9 +62,9 @@ fn build_window(app: &Application, vm: &str, store: SettingsStore) {
     pill.append(&label(vm, "pill-label"));
     header.set_title_widget(Some(&pill));
     let controls = UiBox::new(Orientation::Horizontal, 2);
-    let minimize = window_control("window-minimize-symbolic");
-    let maximize = window_control("window-maximize-symbolic");
-    let close = window_control("window-close-symbolic");
+    let minimize = window_control("window-minimize", dark, &themed_icons);
+    let maximize = window_control("window-maximize", dark, &themed_icons);
+    let close = window_control("window-close", dark, &themed_icons);
     controls.append(&minimize);
     controls.append(&maximize);
     controls.append(&close);
@@ -91,10 +92,10 @@ fn build_window(app: &Application, vm: &str, store: SettingsStore) {
     machine.1.append(&machine_dot);
     sidebar_inner.append(&machine.0);
     sidebar_inner.append(&label("Workspace", "sidebar-section"));
-    let launcher = nav_button("view-grid-symbolic", "Launcher");
-    let library = nav_button("view-list-symbolic", "App library");
-    let desktop = nav_button("video-display-symbolic", "Desktop");
-    let settings_nav = nav_button("preferences-system-symbolic", "Settings");
+    let launcher = nav_button("macxvm-launcher-symbolic", "Launcher");
+    let library = nav_button("macxvm-library-symbolic", "App library");
+    let desktop = nav_button("macxvm-desktop-symbolic", "Desktop");
+    let settings_nav = nav_button("macxvm-settings-symbolic", "Settings");
     settings_nav.add_css_class("nav-selected");
     sidebar_inner.append(&launcher);
     sidebar_inner.append(&library);
@@ -354,7 +355,7 @@ fn build_window(app: &Application, vm: &str, store: SettingsStore) {
         desktop.connect_clicked(move |_| spawn_cli(vec!["desktop".into(), vm.clone()]));
     }
 
-    watch_theme(provider, marks, Rc::new(Cell::new(dark)));
+    watch_theme(provider, marks, themed_icons, Rc::new(Cell::new(dark)));
 
     window.set_titlebar(Some(&header));
     window.set_child(Some(&body));

@@ -32,22 +32,17 @@ pub fn run(format: &str, out: Option<PathBuf>) -> Result<()> {
 }
 
 fn ensure_binaries(root: &Path) -> Result<()> {
-    let missing = BINARIES
-        .iter()
-        .any(|(_, binary)| !root.join("target/release").join(binary).is_file());
-    if missing {
-        let mut command = Command::new("cargo");
-        command.args(["build", "--release"]);
-        for (package, _) in BINARIES {
-            command.args(["-p", package]);
-        }
-        let status = command
-            .current_dir(root)
-            .status()
-            .context("run cargo build")?;
-        if !status.success() {
-            bail!("cargo build --release failed");
-        }
+    let mut command = Command::new("cargo");
+    command.args(["build", "--release"]);
+    for (package, _) in BINARIES {
+        command.args(["-p", package]);
+    }
+    let status = command
+        .current_dir(root)
+        .status()
+        .context("run cargo build")?;
+    if !status.success() {
+        bail!("cargo build --release failed");
     }
     for (_, binary) in BINARIES {
         let path = root.join("target/release").join(binary);
@@ -91,7 +86,14 @@ fn common_files(root: &Path, bin: &Path, docs: &Path) -> Result<()> {
     for name in ["LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md"] {
         copy(&root.join(name), &docs.join(name))?;
     }
-    copy(&root.join("docs/NATIVE.md"), &docs.join("NATIVE.md"))?;
+    for name in [
+        "NATIVE.md",
+        "ARCHITECTURE.md",
+        "COMMANDS.md",
+        "PACKAGING.md",
+    ] {
+        copy(&root.join("docs").join(name), &docs.join(name))?;
+    }
     Ok(())
 }
 
@@ -180,7 +182,14 @@ fn build_deb(root: &Path, out: &Path) -> Result<()> {
     for name in ["LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md"] {
         copy(&root.join(name), &doc.join(name))?;
     }
-    copy(&root.join("docs/NATIVE.md"), &doc.join("NATIVE.md"))?;
+    for name in [
+        "NATIVE.md",
+        "ARCHITECTURE.md",
+        "COMMANDS.md",
+        "PACKAGING.md",
+    ] {
+        copy(&root.join("docs").join(name), &doc.join(name))?;
+    }
 
     let size = dir_size(&data)? / 1024;
     let template = fs::read_to_string(root.join("debian/control.in"))?;
@@ -190,9 +199,9 @@ fn build_deb(root: &Path, out: &Path) -> Result<()> {
             .replace("@VERSION@", VERSION)
             .replace("@SIZE@", &size.to_string()),
     )?;
-    for script in ["postinst", "prerm"] {
-        copy(&root.join("debian").join(script), &control.join(script))?;
-        let path = control.join(script);
+    for (source, target) in [("macxvm.postinst", "postinst"), ("macxvm.prerm", "prerm")] {
+        copy(&root.join("debian").join(source), &control.join(target))?;
+        let path = control.join(target);
         let mut perms = fs::metadata(&path)?.permissions();
         #[cfg(unix)]
         {

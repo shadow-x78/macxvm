@@ -1,4 +1,21 @@
-# البنية المعمارية
+<div align="center">
+
+# البنية المعمارية - MacXVM
+
+[![الإصدار](https://img.shields.io/badge/version-1.2.5-2563eb?style=flat-square&logo=semver)](../CHANGELOG.md)
+[![الرخصة](https://img.shields.io/badge/license-Apache--2.0-dc2626?style=flat-square)](../LICENSE)
+![Rust](https://img.shields.io/badge/rust-1.85%2B-16a34a?style=flat-square&logo=rust)
+![المنصة](https://img.shields.io/badge/platform-Linux-9333ea?style=flat-square&logo=linux)
+
+</div>
+
+---
+
+## اللغة
+
+<a href="ARCHITECTURE.md">🇬🇧 English</a> · <a href="ARCHITECTURE_AR.md">🇸🇦 العربية</a>
+
+---
 
 MacXVM منتج أصلي يعمل في فضاء المستخدم على Linux. وهو لا يحوّل سطح مكتب
 Linux إلى جهاز افتراضي، ولا يغلّف متصفحًا، ولا يربط backend بترخيص GPL داخل

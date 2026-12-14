@@ -8,7 +8,7 @@
 
 تطبيقات macOS أصلية على Linux.
 
-[![الإصدار](https://img.shields.io/badge/version-1.2.4-007AFF?style=for-the-badge&logo=semver)](CHANGELOG.md)
+[![الإصدار](https://img.shields.io/badge/version-1.2.5-007AFF?style=for-the-badge&logo=semver)](CHANGELOG.md)
 [![الرخصة](https://img.shields.io/badge/license-Apache--2.0-1D1D1F?style=for-the-badge)](LICENSE)
 ![Rust](https://img.shields.io/badge/rust-1.85%2B-76B900?style=for-the-badge&logo=rust)
 ![المنصة](https://img.shields.io/badge/platform-Linux%20x86__64-5E5CE6?style=for-the-badge&logo=linux)
@@ -129,18 +129,22 @@
 **Fedora, RHEL, openSUSE (RPM):**
 
 ```bash
-sudo dnf install ./macxvm-1.2.4-1.x86_64.rpm
+sudo dnf install ./macxvm_x86_64.rpm
 ```
 
 **Ubuntu, Debian, Linux Mint (DEB):**
 
 ```bash
-sudo apt install ./macxvm_1.2.4_amd64.deb
+sudo apt install ./macxvm_amd64.deb
 ```
 
 نزّل كلتا الحزمتين من [GitHub Releases](https://github.com/shadow-x78/macxvm/releases).
 تثبّت الحزمة الملفات التنفيذية ومدخل سطح المكتب والأيقونات والتراخيص والمستندات
 الأصلية؛ ولا يُضمَّن backend الخاص بـ GPU.
+
+تعريفات Fedora COPR وUbuntu PPA جاهزة في `.packit.yaml` و`debian/`. وإلى أن
+تُنشر تلك المستودعات استخدم حزم الإصدار أعلاه؛ وخطوات التغليف في
+[docs/PACKAGING.md](docs/PACKAGING.md).
 
 **من المصدر:**
 
@@ -269,13 +273,6 @@ macxvm/
 يطبع `macxvm backend notices` التزامات GPL/LGPL.
 </details>
 
-<details>
-<summary><b>هل يمكنني استخدام VM موجودة من AMD/VFIO؟</b></summary>
-<br>
-لا. تنفيذ Go/AMD-VFIO المؤرشف موجود عند الوسم `legacy-go-final`؛ وأقراص VM الخاصة به
-غير قابلة للتحويل إلى وقت تشغيل reims-vgpu.
-</details>
-
 <a id="documentation"></a>
 ## التوثيق
 
@@ -285,11 +282,10 @@ macxvm/
 |----------|-------------|
 | [ARCHITECTURE.md](docs/ARCHITECTURE.md) | العمليات، وsockets، وإصدارات الـ backend المثبّتة، والحالة ونموذج الأعطال · [العربية](docs/ARCHITECTURE_AR.md) |
 | [COMMANDS.md](docs/COMMANDS.md) | كل أمر مع أمثلة · [العربية](docs/COMMANDS_AR.md) |
-| [MIGRATION.md](docs/MIGRATION.md) | الانتقال من منتج Go/AMD-VFIO المؤرشف · [العربية](docs/MIGRATION_AR.md) |
 | [NATIVE.md](docs/NATIVE.md) | حالة وقت التشغيل، وharness القبول، والحدود · [العربية](docs/NATIVE_AR.md) |
 | [RELEASE.md](docs/RELEASE.md) | بوابة العتاد، والحزم، وmanifest التحديث، ووضع الوسوم · [العربية](docs/RELEASE_AR.md) |
+| [PACKAGING.md](docs/PACKAGING.md) | Fedora COPR وDebian/Ubuntu وسير حزم الإصدار · [العربية](docs/PACKAGING_AR.md) |
 | [TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) | أعطال المضيف، وGPU، وVNC، وQMP، والمشاركة، والتحديث، والاسترداد · [العربية](docs/TROUBLESHOOTING_AR.md) |
-| [legacy-go/](docs/legacy-go/) | وثائق Go المؤرشفة وسجل التغييرات؛ المصدر عند `legacy-go-final` |
 
 </div>
 
@@ -302,7 +298,7 @@ macxvm/
 3. أضف مدخلًا في `CHANGELOG.md`.
 4. اعمل commit بصيغة `macxvm | <type>: <description>` وافتح pull request مقابل
    `main`. بادئة الإصدار محفوظة لالتزامات الإصدار فقط:
-   `macxvm | v1.2.4 | release: ...`.
+   `macxvm | v1.2.5 | release: ...`.
 
 اقرأ [إرشادات المساهمة](CONTRIBUTING.md) و[مدونة السلوك](CODE_OF_CONDUCT.md).
 أبلغ عن المشكلات عبر [GitHub Issues](https://github.com/shadow-x78/macxvm/issues)

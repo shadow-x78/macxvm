@@ -1,4 +1,21 @@
-# استكشاف الأخطاء وإصلاحها
+<div align="center">
+
+# استكشاف الأخطاء وإصلاحها - MacXVM
+
+[![الإصدار](https://img.shields.io/badge/version-1.2.5-2563eb?style=flat-square&logo=semver)](../CHANGELOG.md)
+[![الرخصة](https://img.shields.io/badge/license-Apache--2.0-dc2626?style=flat-square)](../LICENSE)
+![Rust](https://img.shields.io/badge/rust-1.85%2B-16a34a?style=flat-square&logo=rust)
+![المنصة](https://img.shields.io/badge/platform-Linux-9333ea?style=flat-square&logo=linux)
+
+</div>
+
+---
+
+## اللغة
+
+<a href="TROUBLESHOOTING.md">🇬🇧 English</a> · <a href="TROUBLESHOOTING_AR.md">🇸🇦 العربية</a>
+
+---
 
 ابدأ بـ `macxvm doctor` و`macxvm daemon status NAME`. ويجمع `macxvm diagnose`
 الأدلة نفسها، بعد تنقيحها، في أرشيف.

@@ -45,10 +45,35 @@ headerbar.launcher-header {
   border-radius: 999px;
   min-width: 6px;
   min-height: 6px;
+  transition: background-color 200ms ease, opacity 200ms ease;
 }
 
-.dot-success { background-color: @SUCCESS@; }
-.dot-muted { background-color: @TEXT3@; }
+.dot-success {
+  background-color: @SUCCESS@;
+  animation: dot-pulse 2.4s ease-in-out infinite;
+}
+.dot-muted { background-color: @TEXT3@; animation: none; }
+
+@keyframes dot-pulse {
+  0% { opacity: 1.0; }
+  50% { opacity: 0.35; }
+  100% { opacity: 1.0; }
+}
+
+@keyframes fade-up {
+  from { opacity: 0.0; }
+  to { opacity: 1.0; }
+}
+
+@keyframes scan-pulse {
+  0% { opacity: 1.0; }
+  50% { opacity: 0.55; }
+  100% { opacity: 1.0; }
+}
+
+.scanning {
+  animation: scan-pulse 1s ease-in-out infinite;
+}
 
 .window-control {
   min-width: 24px;
@@ -58,6 +83,7 @@ headerbar.launcher-header {
   border: none;
   border-radius: 6px;
   color: @TEXT2@;
+  transition: background-color 150ms ease, color 150ms ease;
 }
 
 .window-control:hover { background-color: @HOVER@; }
@@ -98,14 +124,15 @@ button.nav-button {
   border: none;
   border-radius: 8px;
   padding: 6px 8px;
+  transition: background-color 150ms ease;
 }
 
 .nav-button:hover { background-color: @HOVER@; }
 button.nav-selected { background-color: @SELECTED@; }
 button.nav-selected .nav-label, button.nav-selected .nav-icon { color: @ACCENT@; }
 button.nav-selected:hover { background-color: @SELECTED@; }
-.nav-label { font-size: 13px; color: @TEXT@; }
-.nav-icon { color: @TEXT2@; }
+.nav-label { font-size: 13px; color: @TEXT@; transition: color 150ms ease; }
+.nav-icon { color: @TEXT2@; transition: color 150ms ease; }
 
 .daemon-card {
   background-color: @SURFACE@;
@@ -147,11 +174,13 @@ button.nav-selected:hover { background-color: @SELECTED@; }
   border: 1px solid @BORDER@;
   border-radius: 12px;
   padding: 20px;
+  animation: fade-up 220ms ease-out;
 }
 
 .empty-icon { color: @TEXT2@; }
 
 button.primary {
+  transition: background-color 150ms ease, color 150ms ease;
   background-image: none;
   background-color: @ACCENTFILL@;
   color: @ACCENTFG@;
@@ -167,6 +196,7 @@ button.primary label { color: @ACCENTFG@; }
 button.primary:hover { background-image: none; background-color: @ACCENTHOVER@; }
 
 button.outline {
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
   background-image: none;
   background-color: @RAISED@;
   color: @TEXT@;
@@ -181,6 +211,7 @@ button.outline {
 button.outline:hover { background-image: none; background-color: @HOVER@; }
 
 button.danger-text {
+  transition: background-color 150ms ease, color 150ms ease;
   background-image: none;
   background: transparent;
   border: none;
@@ -197,11 +228,23 @@ button.danger-text:hover { background-color: @HOVER@; border-radius: 8px; }
   background-color: @RAISED@;
   border: 1px solid @BORDER@;
   border-radius: 8px;
-  min-height: 28px;
+  min-height: 32px;
+  padding: 0 10px;
   font-size: 12px;
+  transition: border-color 150ms ease, background-color 150ms ease;
 }
 
-.search text { color: @TEXT@; }
+.search entry, .search entry:focus {
+  background: transparent;
+  background-image: none;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  min-height: 0;
+  color: @TEXT@;
+}
+
+.search-icon { color: @TEXT3@; }
 
 .segmented {
   background-color: @RAISED@;
@@ -211,6 +254,7 @@ button.danger-text:hover { background-color: @HOVER@; border-radius: 8px; }
 }
 
 button.seg {
+  transition: background-color 150ms ease, color 150ms ease;
   background-image: none;
   background: transparent;
   border: none;
@@ -228,10 +272,11 @@ button.tile {
   background-color: @SURFACE@;
   border: 1px solid @BORDER@;
   border-radius: 10px;
-  padding: 8px 12px;
+  padding: 16px;
+  transition: background-color 150ms ease, border-color 150ms ease;
 }
 
-.tile:hover { background-color: @HOVER@; }
+.tile:hover { background-color: @HOVER@; border-color: @TEXT3@; }
 .tile-name { font-size: 13px; font-weight: 600; color: @TEXT@; }
 .tile-version { font-size: 11px; color: @TEXT2@; }
 .tile-icon { color: @TEXT2@; }
@@ -242,10 +287,11 @@ button.quick {
   background-color: @SURFACE@;
   border: 1px solid @BORDER@;
   border-radius: 10px;
-  padding: 12px;
+  padding: 16px;
+  transition: background-color 150ms ease, border-color 150ms ease;
 }
 
-.quick:hover { background-color: @HOVER@; }
+.quick:hover { background-color: @HOVER@; border-color: @TEXT3@; }
 .quick-title { font-size: 12px; font-weight: 600; color: @TEXT@; }
 .quick-sub { font-size: 11px; color: @TEXT2@; }
 

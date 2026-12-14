@@ -1,0 +1,30 @@
+# MacXVM - Packit Configuration (COPR)
+# https://github.com/shadow-x78/macxvm
+
+specfile_path: data/macxvm-copr.spec
+files_to_sync:
+  - data/macxvm-copr.spec
+  - .packit.yaml
+  - data/macxvm-vendor-*.tar.zst
+
+upstream_package_name: macxvm
+downstream_package_name: macxvm
+
+srpm_build_deps:
+  - cargo
+  - git-core
+  - zstd
+
+actions:
+  get-current-version:
+    - bash scripts/packit-get-version.sh
+  create-archive:
+    - bash scripts/packit-archive.sh
+
+jobs:
+  - job: copr_build
+    trigger: pull_request
+    targets:
+      - fedora-stable
+    owner: shadow-x78
+    project: macxvm

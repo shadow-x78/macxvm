@@ -1,12 +1,27 @@
-# MacXVM native runtime
+<div align="center">
 
-Status: 1.2.4 software release; the Go tree is removed and the product docs/CI
-are native. The hardware acceptance report on the reference NVIDIA host is the
-hardware-support gate.
+# Native Runtime - MacXVM
 
-This is the native Linux product. It is not a web wrapper and not the old
-Go/AMD-VFIO implementation. The Go tree is archived under `docs/legacy-go/`
-and is tagged `legacy-go-final`; its VMs are not convertible.
+[![Version](https://img.shields.io/badge/version-1.2.5-2563eb?style=flat-square&logo=semver)](../CHANGELOG.md)
+[![License](https://img.shields.io/badge/license-Apache--2.0-dc2626?style=flat-square)](../LICENSE)
+![Rust](https://img.shields.io/badge/rust-1.85%2B-16a34a?style=flat-square&logo=rust)
+![Platform](https://img.shields.io/badge/platform-Linux-9333ea?style=flat-square&logo=linux)
+
+</div>
+
+---
+
+## Language
+
+<a href="NATIVE.md">🇬🇧 English</a> · <a href="NATIVE_AR.md">🇸🇦 العربية</a>
+
+---
+
+Status: 1.2.5 software release; the product docs and CI are native. The
+hardware acceptance report on the reference NVIDIA host is the hardware-support
+gate.
+
+This is the native Linux product. It is not a web wrapper.
 
 ## Architecture
 

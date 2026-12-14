@@ -8,7 +8,7 @@
 
 macOS apps, native on Linux.
 
-[![Version](https://img.shields.io/badge/version-1.2.4-007AFF?style=for-the-badge&logo=semver)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.2.5-007AFF?style=for-the-badge&logo=semver)](CHANGELOG.md)
 [![License](https://img.shields.io/badge/license-Apache--2.0-1D1D1F?style=for-the-badge)](LICENSE)
 ![Rust](https://img.shields.io/badge/rust-1.85%2B-76B900?style=for-the-badge&logo=rust)
 ![Platform](https://img.shields.io/badge/platform-Linux%20x86__64-5E5CE6?style=for-the-badge&logo=linux)
@@ -124,18 +124,22 @@ type, GPU, Vulkan version and every missing prerequisite.
 **Fedora, RHEL, openSUSE (RPM):**
 
 ```bash
-sudo dnf install ./macxvm-1.2.4-1.x86_64.rpm
+sudo dnf install ./macxvm_x86_64.rpm
 ```
 
 **Ubuntu, Debian, Linux Mint (DEB):**
 
 ```bash
-sudo apt install ./macxvm_1.2.4_amd64.deb
+sudo apt install ./macxvm_amd64.deb
 ```
 
 Download both from [GitHub Releases](https://github.com/shadow-x78/macxvm/releases).
 The package installs the binaries, desktop entry, icons, licenses and native
 documents; the GPU backend is not bundled.
+
+Fedora COPR and Ubuntu PPA definitions are prepared in `.packit.yaml` and
+`debian/`. Until those repositories are published, use the release packages
+above; the packaging steps are in [docs/PACKAGING.md](docs/PACKAGING.md).
 
 **From source:**
 
@@ -267,13 +271,6 @@ reims-vgpu, QEMU and metal2vulkan are cloned and built from pinned revisions at
 `macxvm backend notices` prints the GPL/LGPL obligations.
 </details>
 
-<details>
-<summary><b>Can I use an existing AMD/VFIO VM?</b></summary>
-<br>
-No. The archived Go/AMD-VFIO implementation is at tag `legacy-go-final`; its VM
-disks are not convertible to the reims-vgpu runtime.
-</details>
-
 <a id="documentation"></a>
 ## Documentation
 
@@ -281,11 +278,10 @@ disks are not convertible to the reims-vgpu runtime.
 |----------|-------------|
 | [ARCHITECTURE.md](docs/ARCHITECTURE.md) | Processes, sockets, backend pins, state and failure model · [العربية](docs/ARCHITECTURE_AR.md) |
 | [COMMANDS.md](docs/COMMANDS.md) | Every command with examples · [العربية](docs/COMMANDS_AR.md) |
-| [MIGRATION.md](docs/MIGRATION.md) | Moving from the archived Go/AMD-VFIO product · [العربية](docs/MIGRATION_AR.md) |
 | [NATIVE.md](docs/NATIVE.md) | Runtime status, acceptance harness and limits · [العربية](docs/NATIVE_AR.md) |
 | [RELEASE.md](docs/RELEASE.md) | Hardware gate, packages, update manifest and tagging · [العربية](docs/RELEASE_AR.md) |
+| [PACKAGING.md](docs/PACKAGING.md) | Fedora COPR, Debian/Ubuntu and release package workflow · [العربية](docs/PACKAGING_AR.md) |
 | [TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) | Host, GPU, VNC, QMP, share, update and recovery failures · [العربية](docs/TROUBLESHOOTING_AR.md) |
-| [legacy-go/](docs/legacy-go/) | Archived Go documentation and changelog; source at `legacy-go-final` |
 
 <a id="contributing"></a>
 ## Contributing
@@ -296,7 +292,7 @@ disks are not convertible to the reims-vgpu runtime.
 3. Add a `CHANGELOG.md` entry.
 4. Commit as `macxvm | <type>: <description>` and open a pull request against
    `main`. The version prefix is reserved for release commits:
-   `macxvm | v1.2.4 | release: ...`.
+   `macxvm | v1.2.5 | release: ...`.
 
 Read the [Contributing Guidelines](CONTRIBUTING.md) and the
 [Code of Conduct](CODE_OF_CONDUCT.md). Report problems through

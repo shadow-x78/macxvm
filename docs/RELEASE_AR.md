@@ -1,4 +1,21 @@
-# الإصدار
+<div align="center">
+
+# عملية الإصدار - MacXVM
+
+[![الإصدار](https://img.shields.io/badge/version-1.2.5-2563eb?style=flat-square&logo=semver)](../CHANGELOG.md)
+[![الرخصة](https://img.shields.io/badge/license-Apache--2.0-dc2626?style=flat-square)](../LICENSE)
+![Rust](https://img.shields.io/badge/rust-1.85%2B-16a34a?style=flat-square&logo=rust)
+![المنصة](https://img.shields.io/badge/platform-Linux-9333ea?style=flat-square&logo=linux)
+
+</div>
+
+---
+
+## اللغة
+
+<a href="RELEASE.md">🇬🇧 English</a> · <a href="RELEASE_AR.md">🇸🇦 العربية</a>
+
+---
 
 تقرير قبول العتاد هو بوابة العتاد. يجوز نشر إصدارات البرمجيات من harness
 المرحلة 6 قبل وجود ذلك التقرير؛ ويُشترط التقرير قبل ادعاء حالة الدعم العتادي على
@@ -31,7 +48,8 @@ cargo run -q -p macxvm-xtask -- package --format all
 أرشيف المصدر هو `target/package/macxvm-<version>-source.tar.gz`، ويُبنى بواسطة
 `git archive` من commit الإصدار. تحتوي الحزم على الملفات التنفيذية الأربعة
 وdesktop entry والأيقونة والتراخيص ووثائق native؛ ولا يُضمَّن backend الخاص
-بـGPU.
+بـGPU. تعريفات COPR وPPA في `.packit.yaml` و`debian/`؛ وخطواتها في
+[PACKAGING.md](PACKAGING.md).
 
 ## manifest التحديث
 
@@ -62,6 +80,6 @@ git push origin v<version>
 
 ## الحالي
 
-إصدار workspace هو `1.2.4` و`v1.2.4` هو إصدار البرمجيات الحالي. يظل تقرير
+إصدار workspace هو `1.2.5` و`v1.2.5` هو إصدار البرمجيات الحالي. يظل تقرير
 قبول العتاد على host NVIDIA المرجعي هو البوابة لادعاء دعم العتاد، لا لنشر
 مخرجات البرمجيات.

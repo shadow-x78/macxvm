@@ -27,6 +27,8 @@ lint:
 	$(CARGO) clippy --workspace --all-targets -- -D warnings
 
 check: lint test
+	bash scripts/check-versions.sh
+	bash -n scripts/*.sh
 	sha256sum -c patches/SHA256SUMS
 	$(CARGO) run -q -p macxvm-cli -- backend build --dry-run
 

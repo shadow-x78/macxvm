@@ -11,7 +11,7 @@ assignees: ''
 - **OS / distro + version**: <!-- e.g. Fedora 44, Ubuntu 24.04, Arch Linux -->
 - **Kernel + KVM**: <!-- output of `uname -a` and `ls -l /dev/kvm` -->
 - **QEMU version**: <!-- output of `qemu-system-x86_64 --version` -->
-- **Go toolchain**: <!-- output of `go version` -->
+- **Rust / GTK**: <!-- output of `rustc --version` and `pkg-config --modversion gtk4` -->
 - **MacXVM version**: <!-- output of `macxvm version` -->
 - **Guest**: <!-- the macOS version of the guest, if there is one -->
 

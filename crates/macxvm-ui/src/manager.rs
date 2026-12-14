@@ -8,13 +8,107 @@ use std::rc::Rc;
 
 use gtk4::prelude::*;
 use gtk4::{
-    gdk, glib, Align, Application, ApplicationWindow, Box as UiBox, Button, Grid, HeaderBar, Image,
-    Label, Orientation, SearchEntry, Separator,
+    gdk, glib, Align, Application, ApplicationWindow, Box as UiBox, Button, Entry, Grid, HeaderBar,
+    Image, Label, Orientation, Revealer, RevealerTransitionType, Separator,
 };
 use macxvm_backend::{Paths, ReimsCtl, SettingsStore, VmPaths};
 use macxvm_daemon::protocol::ControlClient;
 
 const LAUNCHER_CSS: &str = include_str!("launcher.css");
+const UI_ICONS: &[(&str, &str)] = &[
+    (
+        "macxvm-launcher-symbolic",
+        include_str!("../assets/ui/macxvm-launcher-symbolic.svg"),
+    ),
+    (
+        "macxvm-library-symbolic",
+        include_str!("../assets/ui/macxvm-library-symbolic.svg"),
+    ),
+    (
+        "macxvm-desktop-symbolic",
+        include_str!("../assets/ui/macxvm-desktop-symbolic.svg"),
+    ),
+    (
+        "macxvm-settings-symbolic",
+        include_str!("../assets/ui/macxvm-settings-symbolic.svg"),
+    ),
+    (
+        "macxvm-grid-symbolic",
+        include_str!("../assets/ui/macxvm-grid-symbolic.svg"),
+    ),
+    (
+        "macxvm-clipboard-light",
+        include_str!("../assets/ui/macxvm-clipboard-light.svg"),
+    ),
+    (
+        "macxvm-clipboard-dark",
+        include_str!("../assets/ui/macxvm-clipboard-dark.svg"),
+    ),
+    (
+        "macxvm-folder-light",
+        include_str!("../assets/ui/macxvm-folder-light.svg"),
+    ),
+    (
+        "macxvm-folder-dark",
+        include_str!("../assets/ui/macxvm-folder-dark.svg"),
+    ),
+    (
+        "macxvm-audio-light",
+        include_str!("../assets/ui/macxvm-audio-light.svg"),
+    ),
+    (
+        "macxvm-audio-dark",
+        include_str!("../assets/ui/macxvm-audio-dark.svg"),
+    ),
+    (
+        "macxvm-camera-light",
+        include_str!("../assets/ui/macxvm-camera-light.svg"),
+    ),
+    (
+        "macxvm-camera-dark",
+        include_str!("../assets/ui/macxvm-camera-dark.svg"),
+    ),
+    (
+        "macxvm-search-light",
+        include_str!("../assets/ui/macxvm-search-light.svg"),
+    ),
+    (
+        "macxvm-search-dark",
+        include_str!("../assets/ui/macxvm-search-dark.svg"),
+    ),
+    (
+        "macxvm-refresh-light",
+        include_str!("../assets/ui/macxvm-refresh-light.svg"),
+    ),
+    (
+        "macxvm-refresh-dark",
+        include_str!("../assets/ui/macxvm-refresh-dark.svg"),
+    ),
+    (
+        "macxvm-window-minimize-light",
+        include_str!("../assets/ui/macxvm-window-minimize-light.svg"),
+    ),
+    (
+        "macxvm-window-minimize-dark",
+        include_str!("../assets/ui/macxvm-window-minimize-dark.svg"),
+    ),
+    (
+        "macxvm-window-maximize-light",
+        include_str!("../assets/ui/macxvm-window-maximize-light.svg"),
+    ),
+    (
+        "macxvm-window-maximize-dark",
+        include_str!("../assets/ui/macxvm-window-maximize-dark.svg"),
+    ),
+    (
+        "macxvm-window-close-light",
+        include_str!("../assets/ui/macxvm-window-close-light.svg"),
+    ),
+    (
+        "macxvm-window-close-dark",
+        include_str!("../assets/ui/macxvm-window-close-dark.svg"),
+    ),
+];
 const SAFARI_ICON: &[u8] = include_bytes!("../assets/apps/safari.png");
 const XCODE_ICON: &[u8] = include_bytes!("../assets/apps/xcode.png");
 const FINDER_ICON: &[u8] = include_bytes!("../assets/apps/finder.png");
@@ -27,10 +121,8 @@ const MAIL_ICON: &[u8] = include_bytes!("../assets/apps/mail.png");
 const CALENDAR_ICON: &[u8] = include_bytes!("../assets/apps/calendar.png");
 const MUSIC_ICON: &[u8] = include_bytes!("../assets/apps/music.png");
 const APP_STORE_ICON: &[u8] = include_bytes!("../assets/apps/app-store.png");
-const REFRESH_LIGHT: &[u8] = include_bytes!("../assets/refresh-on-light.png");
 const MARK_LIGHT: &[u8] = include_bytes!("../assets/mark-light.png");
 const MARK_DARK: &[u8] = include_bytes!("../assets/mark-dark.png");
-const REFRESH_DARK: &[u8] = include_bytes!("../assets/refresh-on-dark.png");
 
 #[derive(Clone)]
 struct App {
@@ -63,6 +155,13 @@ enum Mode {
 
 type ScanAction = Rc<RefCell<Option<Rc<dyn Fn()>>>>;
 
+#[derive(Clone)]
+pub(crate) struct ThemedIcon {
+    image: Image,
+    base: &'static str,
+    size: i32,
+}
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum FilterKind {
     All,
@@ -93,6 +192,7 @@ fn build_window(app: &Application, vm: &str) {
     let dark = prefer_dark();
     let provider = install_css(dark);
     let marks: Rc<RefCell<Vec<(Image, i32)>>> = Rc::new(RefCell::new(Vec::new()));
+    let themed_icons: Rc<RefCell<Vec<ThemedIcon>>> = Rc::new(RefCell::new(Vec::new()));
 
     let snapshot = Rc::new(RefCell::new(load_snapshot(vm)));
     let shared_state = snapshot.clone();
@@ -125,9 +225,9 @@ fn build_window(app: &Application, vm: &str) {
     header.set_title_widget(Some(&pill));
 
     let controls = UiBox::new(Orientation::Horizontal, 2);
-    let minimize = window_control("window-minimize-symbolic");
-    let maximize = window_control("window-maximize-symbolic");
-    let close = window_control("window-close-symbolic");
+    let minimize = window_control("window-minimize", dark, &themed_icons);
+    let maximize = window_control("window-maximize", dark, &themed_icons);
+    let close = window_control("window-close", dark, &themed_icons);
     controls.append(&minimize);
     controls.append(&maximize);
     controls.append(&close);
@@ -152,10 +252,10 @@ fn build_window(app: &Application, vm: &str) {
     machine.1.append(&machine_dot);
 
     sidebar_inner.append(&label("Workspace", "sidebar-section"));
-    let nav_launcher = nav_button("view-grid-symbolic", "Launcher");
-    let nav_library = nav_button("view-list-symbolic", "App library");
-    let nav_desktop = nav_button("video-display-symbolic", "Desktop");
-    let nav_settings = nav_button("preferences-system-symbolic", "Settings");
+    let nav_launcher = nav_button("macxvm-launcher-symbolic", "Launcher");
+    let nav_library = nav_button("macxvm-library-symbolic", "App library");
+    let nav_desktop = nav_button("macxvm-desktop-symbolic", "Desktop");
+    let nav_settings = nav_button("macxvm-settings-symbolic", "Settings");
     sidebar_inner.append(&nav_launcher);
     sidebar_inner.append(&nav_library);
     sidebar_inner.append(&nav_desktop);
@@ -254,10 +354,17 @@ fn build_window(app: &Application, vm: &str) {
     let count = label("", "caption");
     let app_spacer = UiBox::new(Orientation::Horizontal, 0);
     app_spacer.set_hexpand(true);
-    let search = SearchEntry::new();
-    search.set_placeholder_text(Some("Search apps"));
+    let search = UiBox::new(Orientation::Horizontal, 8);
     search.set_width_request(248);
     search.add_css_class("search");
+    let search_icon = themed_icon("search", 14, dark, &themed_icons);
+    search_icon.add_css_class("search-icon");
+    search.append(&search_icon);
+    let search_entry = Entry::new();
+    search_entry.set_placeholder_text(Some("Search apps"));
+    search_entry.set_hexpand(true);
+    search_entry.add_css_class("search-entry");
+    search.append(&search_entry);
     let segmented = UiBox::new(Orientation::Horizontal, 0);
     segmented.add_css_class("segmented");
     let all_filter = seg_button("All");
@@ -269,11 +376,7 @@ fn build_window(app: &Application, vm: &str) {
     let refresh = Button::new();
     refresh.add_css_class("window-control");
     refresh.set_tooltip_text(Some("Rescan the app library"));
-    if let Some(texture) = texture_from_bytes(if dark { REFRESH_DARK } else { REFRESH_LIGHT }) {
-        let image = Image::from_paintable(Some(&texture));
-        image.set_pixel_size(16);
-        refresh.set_child(Some(&image));
-    }
+    refresh.set_child(Some(&themed_icon("refresh", 16, dark, &themed_icons)));
     app_head.append(&app_title);
     app_head.append(&count);
     app_head.append(&app_spacer);
@@ -289,32 +392,56 @@ fn build_window(app: &Application, vm: &str) {
 
     let quick_title = label("Quick actions", "section-title");
     let quick_row = UiBox::new(Orientation::Horizontal, 12);
-    let clipboard = quick_button("edit-paste-symbolic", "Clipboard", "Two-way sync on");
-    let shared = quick_button("folder-symbolic", "Shared folder", "~/MacXVM");
-    let audio = quick_button("audio-volume-high-symbolic", "Audio", "PipeWire");
-    let camera = quick_button("camera-web-symbolic", "Camera", "USB · V4L2");
+    let clipboard = quick_button(
+        "clipboard",
+        "Clipboard",
+        "Two-way sync on",
+        dark,
+        &themed_icons,
+    );
+    let shared = quick_button("folder", "Shared folder", "~/MacXVM", dark, &themed_icons);
+    let audio = quick_button("audio", "Audio", "PipeWire", dark, &themed_icons);
+    let camera = quick_button("camera", "Camera", "USB · V4L2", dark, &themed_icons);
     quick_row.append(&clipboard);
     quick_row.append(&shared);
     quick_row.append(&audio);
     quick_row.append(&camera);
 
-    content.append(&page_header);
-    content.append(&hero);
-    content.append(&app_head);
-    content.append(&grid);
-    content.append(&quick_title);
-    content.append(&quick_row);
+    let quick_section = UiBox::new(Orientation::Vertical, 8);
+    quick_section.append(&quick_title);
+    quick_section.append(&quick_row);
+
+    let hero_revealer = Revealer::new();
+    hero_revealer.set_transition_type(RevealerTransitionType::SlideDown);
+    hero_revealer.set_transition_duration(220);
+    hero_revealer.set_child(Some(&hero));
+    let quick_revealer = Revealer::new();
+    quick_revealer.set_transition_type(RevealerTransitionType::SlideDown);
+    quick_revealer.set_transition_duration(220);
+    quick_revealer.set_child(Some(&quick_section));
+
     let library_footer = UiBox::new(Orientation::Vertical, 0);
     library_footer.set_vexpand(true);
     library_footer.set_valign(Align::End);
-    library_footer.set_visible(false);
     let library_note = label(
         "Icons and versions are read from the guest. Rescan after installing apps.",
         "caption",
     );
     library_note.set_valign(Align::End);
     library_footer.append(&library_note);
-    content.append(&library_footer);
+    let footer_revealer = Revealer::new();
+    footer_revealer.set_transition_type(RevealerTransitionType::Crossfade);
+    footer_revealer.set_transition_duration(180);
+    footer_revealer.set_vexpand(true);
+    footer_revealer.set_valign(Align::Fill);
+    footer_revealer.set_child(Some(&library_footer));
+
+    content.append(&page_header);
+    content.append(&hero_revealer);
+    content.append(&app_head);
+    content.append(&grid);
+    content.append(&quick_revealer);
+    content.append(&footer_revealer);
 
     let statusbar = UiBox::new(Orientation::Horizontal, 0);
     statusbar.add_css_class("statusbar");
@@ -355,9 +482,9 @@ fn build_window(app: &Application, vm: &str) {
         let navs = navs.clone();
         let title = title.clone();
         let subtitle = subtitle.clone();
-        let hero = hero.clone();
-        let quick_title = quick_title.clone();
-        let quick_row = quick_row.clone();
+        let hero_revealer = hero_revealer.clone();
+        let quick_revealer = quick_revealer.clone();
+        let footer_revealer = footer_revealer.clone();
         let state_dot = state_dot.clone();
         let state_title = state_title.clone();
         let state_detail = state_detail.clone();
@@ -375,7 +502,6 @@ fn build_window(app: &Application, vm: &str) {
         let app_spacer = app_spacer.clone();
         let refresh = refresh.clone();
         let rescan = rescan.clone();
-        let library_footer = library_footer.clone();
         let vm = vm.to_string();
         move || {
             let snap = snapshot.borrow();
@@ -386,9 +512,9 @@ fn build_window(app: &Application, vm: &str) {
             });
             subtitle.set_text(&subtitle_text(&snap, current));
             let library = current == Mode::Library;
-            hero.set_visible(!library);
-            quick_title.set_visible(!library);
-            quick_row.set_visible(!library);
+            hero_revealer.set_reveal_child(!library);
+            quick_revealer.set_reveal_child(!library);
+            footer_revealer.set_reveal_child(library);
             app_title.set_visible(!library);
             count.set_visible(!library);
             app_spacer.set_visible(!library);
@@ -397,7 +523,6 @@ fn build_window(app: &Application, vm: &str) {
             stop.set_visible(!library);
             pause.set_visible(!library);
             primary.set_visible(!library);
-            library_footer.set_visible(library);
 
             set_dot(&state_dot, snap.running);
             set_dot(&machine_dot, snap.running);
@@ -498,7 +623,17 @@ fn build_window(app: &Application, vm: &str) {
     {
         let vm = vm.to_string();
         let reload = reload.clone();
+        let refresh = refresh.clone();
+        let rescan = rescan.clone();
+        let scanning = Rc::new(Cell::new(false));
         let action: Rc<dyn Fn()> = Rc::new(move || {
+            if scanning.replace(true) {
+                return;
+            }
+            refresh.add_css_class("scanning");
+            rescan.add_css_class("scanning");
+            refresh.set_sensitive(false);
+            rescan.set_sensitive(false);
             spawn_cli(vec![
                 "apps".into(),
                 "--name".into(),
@@ -507,6 +642,17 @@ fn build_window(app: &Application, vm: &str) {
                 "list".into(),
             ]);
             reload();
+            let refresh = refresh.clone();
+            let rescan = rescan.clone();
+            let scanning = scanning.clone();
+            glib::timeout_add_seconds_local(3, move || {
+                refresh.remove_css_class("scanning");
+                rescan.remove_css_class("scanning");
+                refresh.set_sensitive(true);
+                rescan.set_sensitive(true);
+                scanning.set(false);
+                glib::ControlFlow::Break
+            });
         });
         *scan_action.borrow_mut() = Some(action);
     }
@@ -561,37 +707,27 @@ fn build_window(app: &Application, vm: &str) {
         });
     }
     {
-        let vm = vm.to_string();
-        let reload = reload.clone();
+        let action = scan_action.clone();
         refresh.connect_clicked(move |_| {
-            spawn_cli(vec![
-                "apps".into(),
-                "--name".into(),
-                vm.clone(),
-                "--refresh".into(),
-                "list".into(),
-            ]);
-            reload();
+            let action = action.borrow().clone();
+            if let Some(action) = action {
+                action();
+            }
         });
     }
     {
-        let vm = vm.to_string();
-        let reload = reload.clone();
+        let action = scan_action.clone();
         rescan.connect_clicked(move |_| {
-            spawn_cli(vec![
-                "apps".into(),
-                "--name".into(),
-                vm.clone(),
-                "--refresh".into(),
-                "list".into(),
-            ]);
-            reload();
+            let action = action.borrow().clone();
+            if let Some(action) = action {
+                action();
+            }
         });
     }
     {
         let render = render.clone();
         let query = query.clone();
-        search.connect_search_changed(move |entry| {
+        search_entry.connect_changed(move |entry| {
             *query.borrow_mut() = entry.text().to_string();
             render();
         });
@@ -692,7 +828,12 @@ fn build_window(app: &Application, vm: &str) {
         });
     }
 
-    watch_theme(provider.clone(), marks.clone(), Rc::new(Cell::new(dark)));
+    watch_theme(
+        provider.clone(),
+        marks.clone(),
+        themed_icons.clone(),
+        Rc::new(Cell::new(dark)),
+    );
 
     window.set_titlebar(Some(&header));
     window.set_child(Some(&body));
@@ -701,6 +842,7 @@ fn build_window(app: &Application, vm: &str) {
 
 pub(crate) fn install_css(dark: bool) -> Option<gtk4::CssProvider> {
     let display = gdk::Display::default()?;
+    install_ui_icons(&display);
     let provider = gtk4::CssProvider::new();
     provider.load_from_data(&css(dark));
     gtk4::style_context_add_provider_for_display(
@@ -711,9 +853,53 @@ pub(crate) fn install_css(dark: bool) -> Option<gtk4::CssProvider> {
     Some(provider)
 }
 
+fn install_ui_icons(display: &gdk::Display) {
+    let Ok(paths) = Paths::discover() else {
+        return;
+    };
+    let dir = paths.icons_dir().join("ui");
+    if std::fs::create_dir_all(&dir).is_err() {
+        return;
+    }
+    for (name, data) in UI_ICONS {
+        let path = dir.join(format!("{name}.svg"));
+        if std::fs::read_to_string(&path).ok().as_deref() != Some(*data) {
+            let _ = std::fs::write(&path, data);
+        }
+    }
+    gtk4::IconTheme::for_display(display).add_search_path(&dir);
+}
+
+fn ui_icon(name: &str, size: i32) -> Image {
+    let image = Image::from_icon_name(name);
+    image.set_pixel_size(size);
+    image
+}
+
+fn themed_name(base: &str, dark: bool) -> String {
+    format!("macxvm-{base}-{}", if dark { "dark" } else { "light" })
+}
+
+pub(crate) fn themed_icon(
+    base: &'static str,
+    size: i32,
+    dark: bool,
+    registry: &Rc<RefCell<Vec<ThemedIcon>>>,
+) -> Image {
+    let image = Image::from_icon_name(&themed_name(base, dark));
+    image.set_pixel_size(size);
+    registry.borrow_mut().push(ThemedIcon {
+        image: image.clone(),
+        base,
+        size,
+    });
+    image
+}
+
 pub(crate) fn watch_theme(
     provider: Option<gtk4::CssProvider>,
     marks: Rc<RefCell<Vec<(Image, i32)>>>,
+    themed: Rc<RefCell<Vec<ThemedIcon>>>,
     current: Rc<Cell<bool>>,
 ) {
     let update: Rc<dyn Fn()> = Rc::new(move || {
@@ -727,6 +913,11 @@ pub(crate) fn watch_theme(
         }
         for (image, size) in marks.borrow().iter() {
             apply_mark(image, *size, next);
+        }
+        for icon in themed.borrow().iter() {
+            let name = themed_name(icon.base, next);
+            icon.image.set_icon_name(Some(&name));
+            icon.image.set_pixel_size(icon.size);
         }
     });
     if let Some(settings) = gtk4::Settings::default() {
@@ -1032,8 +1223,7 @@ fn fill_grid(
         card.add_css_class("empty-card");
         card.set_height_request(164);
         card.set_hexpand(true);
-        let icon = Image::from_icon_name("view-grid-symbolic");
-        icon.set_pixel_size(28);
+        let icon = ui_icon("macxvm-grid-symbolic", 28);
         icon.set_halign(Align::Center);
         icon.add_css_class("empty-icon");
         card.append(&icon);
@@ -1077,11 +1267,11 @@ fn fill_grid(
 fn app_tile(app: &App, icons_dir: &Path, vm: &str, running: bool) -> Button {
     let button = Button::new();
     button.add_css_class("tile");
-    button.set_height_request(80);
+    button.set_height_request(104);
     button.set_hexpand(true);
     button.set_tooltip_text(Some(&app.path));
     button.set_sensitive(running);
-    let body = UiBox::new(Orientation::Vertical, 2);
+    let body = UiBox::new(Orientation::Vertical, 4);
     body.append(&app_image(app, icons_dir));
     let name = label(&app.name, "tile-name");
     name.set_halign(Align::Start);
@@ -1109,19 +1299,18 @@ fn app_image(app: &App, icons_dir: &Path) -> Image {
     if let Some(bytes) = bundled_icon(app) {
         if let Some(texture) = texture_from_bytes(bytes) {
             let image = Image::from_paintable(Some(&texture));
-            image.set_pixel_size(42);
+            image.set_pixel_size(44);
             image.set_halign(Align::Start);
             return image;
         }
     }
     if let Some(texture) = cached_icon(app, icons_dir) {
         let image = Image::from_paintable(Some(&texture));
-        image.set_pixel_size(42);
+        image.set_pixel_size(44);
         image.set_halign(Align::Start);
         return image;
     }
-    let image = Image::from_icon_name("application-x-executable");
-    image.set_pixel_size(42);
+    let image = ui_icon("macxvm-grid-symbolic", 44);
     image.set_halign(Align::Start);
     image.add_css_class("tile-icon");
     image
@@ -1209,8 +1398,7 @@ pub(crate) fn nav_button(icon: &str, text: &str) -> Button {
     button.add_css_class("nav-button");
     let row = UiBox::new(Orientation::Horizontal, 10);
     row.set_margin_start(4);
-    let image = Image::from_icon_name(icon);
-    image.set_pixel_size(16);
+    let image = ui_icon(icon, 16);
     image.add_css_class("nav-icon");
     row.append(&image);
     row.append(&label(text, "nav-label"));
@@ -1224,17 +1412,22 @@ fn seg_button(text: &str) -> Button {
     button
 }
 
-fn quick_button(icon: &str, title: &str, subtitle: &str) -> Button {
+fn quick_button(
+    icon: &'static str,
+    title: &str,
+    subtitle: &str,
+    dark: bool,
+    themed: &Rc<RefCell<Vec<ThemedIcon>>>,
+) -> Button {
     let button = Button::new();
     button.add_css_class("quick");
     button.set_hexpand(true);
-    button.set_height_request(64);
-    let row = UiBox::new(Orientation::Horizontal, 10);
-    let image = Image::from_icon_name(icon);
-    image.set_pixel_size(20);
-    image.add_css_class("nav-icon");
+    button.set_height_request(84);
+    let row = UiBox::new(Orientation::Horizontal, 12);
+    let image = themed_icon(icon, 20, dark, themed);
+    image.add_css_class("quick-icon");
     row.append(&image);
-    let text = UiBox::new(Orientation::Vertical, 1);
+    let text = UiBox::new(Orientation::Vertical, 2);
     text.append(&label(title, "quick-title"));
     text.append(&label(subtitle, "quick-sub"));
     row.append(&text);
@@ -1242,10 +1435,15 @@ fn quick_button(icon: &str, title: &str, subtitle: &str) -> Button {
     button
 }
 
-pub(crate) fn window_control(icon: &str) -> Button {
-    let button = Button::from_icon_name(icon);
+pub(crate) fn window_control(
+    icon: &'static str,
+    dark: bool,
+    themed: &Rc<RefCell<Vec<ThemedIcon>>>,
+) -> Button {
+    let button = Button::new();
     button.add_css_class("window-control");
     button.set_size_request(24, 24);
+    button.set_child(Some(&themed_icon(icon, 16, dark, themed)));
     button
 }
 

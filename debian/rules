@@ -1,0 +1,49 @@
+#!/usr/bin/make -f
+# MacXVM - Debian package rules
+# https://github.com/shadow-x78/macxvm
+
+export DH_VERBOSE = 1
+
+%:
+	dh $@
+
+override_dh_auto_configure:
+
+override_dh_auto_build:
+	if [ ! -x prebuilt/macxvm ]; then \
+		cargo build --release --workspace --locked; \
+	fi
+
+override_dh_auto_test:
+	if [ ! -x prebuilt/macxvm ]; then \
+		cargo test --workspace --locked; \
+	fi
+
+override_dh_auto_install:
+	@mkdir -p debian/macxvm/usr/bin
+	if [ -x prebuilt/macxvm ]; then \
+		for binary in macxvm macxvm-daemon macxvm-ui macxvm-xtask; do \
+			install -Dm0755 "prebuilt/$$binary" "debian/macxvm/usr/bin/$$binary"; \
+		done \
+	else \
+		for binary in macxvm macxvm-daemon macxvm-ui macxvm-xtask; do \
+			install -Dm0755 "target/release/$$binary" "debian/macxvm/usr/bin/$$binary"; \
+		done \
+	fi
+	install -Dm0644 data/macxvm.desktop debian/macxvm/usr/share/applications/macxvm.desktop
+	install -Dm0644 data/macxvm.svg debian/macxvm/usr/share/icons/hicolor/scalable/apps/macxvm.svg
+	for size in 16 24 32 48 64 128 256 512; do \
+		install -Dm0644 "data/icons/macxvm-$${size}.png" \
+			"debian/macxvm/usr/share/icons/hicolor/$${size}x$${size}/apps/macxvm.png"; \
+	done
+	for id in Manager Desktop Apps Settings Audio; do \
+		install -Dm0644 "data/org.macxvm.$${id}.desktop" \
+			"debian/macxvm/usr/share/applications/org.macxvm.$${id}.desktop"; \
+	done
+	install -d debian/macxvm/usr/share/doc/macxvm
+	for doc in LICENSE NOTICE THIRD_PARTY_NOTICES.md; do \
+		install -m0644 "$$doc" "debian/macxvm/usr/share/doc/macxvm/$$doc"; \
+	done
+	for doc in NATIVE ARCHITECTURE COMMANDS PACKAGING; do \
+		install -m0644 "docs/$${doc}.md" "debian/macxvm/usr/share/doc/macxvm/$${doc}.md"; \
+	done

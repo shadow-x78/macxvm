@@ -4,8 +4,8 @@ Section: utils
 Priority: optional
 Architecture: amd64
 Installed-Size: @SIZE@
-Depends: libgtk-4-1, libvulkan1, openssh-client, tar
-Maintainer: MacXVM <dev@macxvm.invalid>
+Depends: libgtk-4-1, libvulkan1, openssh-client, tar, xdg-utils
+Maintainer: shadow-x7 <shadow-x7@red-shadows-rs.com>
 Homepage: https://github.com/shadow-x78/macxvm
 Description: Native Linux client for macOS applications
  MacXVM runs macOS applications on a Linux desktop through a reims-vgpu guest.

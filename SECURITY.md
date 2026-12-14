@@ -3,8 +3,7 @@
 ## Supported versions
 
 The current native release line (`1.2.x`) is supported on Linux x86_64 with the
-pinned backend. The archived Go/AMD-VFIO product is at `legacy-go-final` and is
-not supported.
+pinned backend.
 
 ## Reporting
 

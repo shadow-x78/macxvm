@@ -1,4 +1,21 @@
-# Commands
+<div align="center">
+
+# Commands - MacXVM
+
+[![Version](https://img.shields.io/badge/version-1.2.5-2563eb?style=flat-square&logo=semver)](../CHANGELOG.md)
+[![License](https://img.shields.io/badge/license-Apache--2.0-dc2626?style=flat-square)](../LICENSE)
+![Rust](https://img.shields.io/badge/rust-1.85%2B-16a34a?style=flat-square&logo=rust)
+![Platform](https://img.shields.io/badge/platform-Linux-9333ea?style=flat-square&logo=linux)
+
+</div>
+
+---
+
+## Language
+
+<a href="COMMANDS.md">🇬🇧 English</a> · <a href="COMMANDS_AR.md">🇸🇦 العربية</a>
+
+---
 
 All commands accept `--backend PATH` to use a prebuilt backend tree instead of
 `~/.local/share/macxvm/backend/current`.

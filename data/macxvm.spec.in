@@ -9,6 +9,7 @@ Requires:       gtk4
 Requires:       vulkan-loader
 Requires:       openssh-clients
 Requires:       tar
+Requires:       xdg-utils
 
 %description
 MacXVM runs macOS applications on a Linux desktop through a reims-vgpu guest.
@@ -39,7 +40,7 @@ for id in Manager Desktop Apps Settings Audio; do
   install -m 0644 %{_sourcedir}/org.macxvm.${id}.desktop %{buildroot}%{_datadir}/applications/org.macxvm.${id}.desktop
 done
 install -d %{buildroot}%{_docdir}/macxvm
-for doc in LICENSE NOTICE THIRD_PARTY_NOTICES.md NATIVE.md; do
+for doc in LICENSE NOTICE THIRD_PARTY_NOTICES.md NATIVE.md ARCHITECTURE.md COMMANDS.md PACKAGING.md; do
   install -m 0644 %{_sourcedir}/$doc %{buildroot}%{_docdir}/macxvm/$doc
 done
 
@@ -56,6 +57,9 @@ done
 %{_docdir}/macxvm/NOTICE
 %{_docdir}/macxvm/THIRD_PARTY_NOTICES.md
 %{_docdir}/macxvm/NATIVE.md
+%{_docdir}/macxvm/ARCHITECTURE.md
+%{_docdir}/macxvm/COMMANDS.md
+%{_docdir}/macxvm/PACKAGING.md
 
 %changelog
 * Sat Dec 12 2026 MacXVM <dev@macxvm.invalid> - @VERSION@-1
