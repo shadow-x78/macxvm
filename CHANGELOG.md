@@ -5,6 +5,15 @@ Go/AMD-VFIO history is in [docs/legacy-go/CHANGELOG.md](docs/legacy-go/CHANGELOG
 
 ## [Unreleased]
 
+## [1.2.3] - 2026-12-14
+
+### Fixed
+
+- The launcher follows a theme change while it is open: the CSS tokens and the
+  header, machine and preview marks switch between light and dark.
+- The app-library rescan calls `macxvm apps --name <vm> --refresh list`, the
+  order the CLI accepts.
+
 ## [1.2.2] - 2026-12-14
 
 ### Fixed

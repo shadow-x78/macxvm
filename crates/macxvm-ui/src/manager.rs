@@ -90,7 +90,8 @@ pub fn run_manager() -> Result<(), String> {
 
 fn build_window(app: &Application, vm: &str) {
     let dark = prefer_dark();
-    install_css(dark);
+    let provider = install_css(dark);
+    let marks: Rc<RefCell<Vec<(Image, i32)>>> = Rc::new(RefCell::new(Vec::new()));
 
     let snapshot = Rc::new(RefCell::new(load_snapshot(vm)));
     let mode = Rc::new(Cell::new(Mode::Launcher));
@@ -111,7 +112,7 @@ fn build_window(app: &Application, vm: &str) {
     header.set_show_title_buttons(false);
 
     let brand = UiBox::new(Orientation::Horizontal, 8);
-    brand.append(&mark(18, dark));
+    brand.append(&mark(18, dark, &marks));
     brand.append(&label("MacXVM", "title-small"));
     header.pack_start(&brand);
 
@@ -143,7 +144,7 @@ fn build_window(app: &Application, vm: &str) {
     sidebar_inner.set_vexpand(true);
 
     sidebar_inner.append(&label("Machine", "sidebar-section"));
-    let machine = machine_card(vm, dark);
+    let machine = machine_card(vm, dark, &marks);
     let machine_dot = dot("dot-success");
     sidebar_inner.append(&machine.0);
     machine.1.append(&machine_dot);
@@ -240,7 +241,7 @@ fn build_window(app: &Application, vm: &str) {
     preview.set_valign(Align::Center);
     preview.set_halign(Align::End);
     preview.set_vexpand(false);
-    preview.append(&mark(76, dark));
+    preview.append(&mark(76, dark, &marks));
     let preview_label = label("Desktop", "preview-label");
     preview_label.set_halign(Align::Center);
     preview.append(&preview_label);
@@ -500,8 +501,8 @@ fn build_window(app: &Application, vm: &str) {
                 "apps".into(),
                 "--name".into(),
                 vm.clone(),
-                "list".into(),
                 "--refresh".into(),
+                "list".into(),
             ]);
             reload();
         });
@@ -565,8 +566,8 @@ fn build_window(app: &Application, vm: &str) {
                 "apps".into(),
                 "--name".into(),
                 vm.clone(),
-                "list".into(),
                 "--refresh".into(),
+                "list".into(),
             ]);
             reload();
         });
@@ -579,8 +580,8 @@ fn build_window(app: &Application, vm: &str) {
                 "apps".into(),
                 "--name".into(),
                 vm.clone(),
-                "list".into(),
                 "--refresh".into(),
+                "list".into(),
             ]);
             reload();
         });
@@ -686,15 +687,38 @@ fn build_window(app: &Application, vm: &str) {
         });
     }
 
+    if let Some(settings) = gtk4::Settings::default() {
+        let provider = provider.clone();
+        let marks = marks.clone();
+        let current = Rc::new(Cell::new(dark));
+        let update: Rc<dyn Fn()> = Rc::new(move || {
+            let next = prefer_dark();
+            if next == current.get() {
+                return;
+            }
+            current.set(next);
+            if let Some(provider) = &provider {
+                provider.load_from_data(&css(next));
+            }
+            for (image, size) in marks.borrow().iter() {
+                apply_mark(image, *size, next);
+            }
+        });
+        let handler = update.clone();
+        settings.connect_notify_local(Some("gtk-theme-name"), move |_, _| handler());
+        let handler = update.clone();
+        settings.connect_notify_local(Some("gtk-application-prefer-dark-theme"), move |_, _| {
+            handler()
+        });
+    }
+
     window.set_titlebar(Some(&header));
     window.set_child(Some(&body));
     window.present();
 }
 
-fn install_css(dark: bool) {
-    let Some(display) = gdk::Display::default() else {
-        return;
-    };
+fn install_css(dark: bool) -> Option<gtk4::CssProvider> {
+    let display = gdk::Display::default()?;
     let provider = gtk4::CssProvider::new();
     provider.load_from_data(&css(dark));
     gtk4::style_context_add_provider_for_display(
@@ -702,6 +726,7 @@ fn install_css(dark: bool) {
         &provider,
         gtk4::STYLE_PROVIDER_PRIORITY_APPLICATION,
     );
+    Some(provider)
 }
 
 fn css(dark: bool) -> String {
@@ -1126,10 +1151,10 @@ fn texture_from_bytes(bytes: &'static [u8]) -> Option<gdk::Texture> {
     gdk::Texture::from_bytes(&glib::Bytes::from_static(bytes)).ok()
 }
 
-fn machine_card(vm: &str, dark: bool) -> (UiBox, UiBox) {
+fn machine_card(vm: &str, dark: bool, marks: &Rc<RefCell<Vec<(Image, i32)>>>) -> (UiBox, UiBox) {
     let card = UiBox::new(Orientation::Horizontal, 10);
     card.add_css_class("machine-card");
-    card.append(&mark(24, dark));
+    card.append(&mark(24, dark, marks));
     let text = UiBox::new(Orientation::Vertical, 1);
     let name_row = UiBox::new(Orientation::Horizontal, 6);
     let name = label(vm, "machine-name");
@@ -1232,19 +1257,21 @@ fn home_dir() -> PathBuf {
         .unwrap_or_default()
 }
 
-fn mark(size: i32, dark: bool) -> Image {
+fn mark(size: i32, dark: bool, marks: &Rc<RefCell<Vec<(Image, i32)>>>) -> Image {
+    let image = Image::new();
+    apply_mark(&image, size, dark);
+    marks.borrow_mut().push((image.clone(), size));
+    image
+}
+
+fn apply_mark(image: &Image, size: i32, dark: bool) {
     let bytes = if dark { MARK_DARK } else { MARK_LIGHT };
-    match texture_from_bytes(bytes) {
-        Some(texture) => {
-            let image = Image::from_paintable(Some(&texture));
-            image.set_pixel_size(size);
-            image
-        }
-        None => {
-            let image = Image::from_icon_name("application-x-executable");
-            image.set_pixel_size(size);
-            image
-        }
+    if let Some(texture) = texture_from_bytes(bytes) {
+        image.set_paintable(Some(&texture));
+        image.set_pixel_size(size);
+    } else {
+        image.set_icon_name(Some("application-x-executable"));
+        image.set_pixel_size(size);
     }
 }
 
