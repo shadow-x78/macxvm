@@ -133,25 +133,17 @@ sudo dnf copr enable shadow-x78/macxvm -y
 sudo dnf install macxvm
 ```
 
-**Fedora, RHEL, openSUSE (RPM):**
+**Ubuntu / Debian / Linux Mint (PPA):**
 
 ```bash
-sudo dnf install ./macxvm_x86_64.rpm
+sudo add-apt-repository ppa:shadow-x78/ppa -y
+sudo apt update
+sudo apt install macxvm
 ```
 
-**Ubuntu, Debian, Linux Mint (DEB):**
-
-```bash
-sudo apt install ./macxvm_amd64.deb
-```
-
-نزّل كلتا الحزمتين من [GitHub Releases](https://github.com/shadow-x78/macxvm/releases).
-تثبّت الحزمة الملفات التنفيذية ومدخل سطح المكتب والأيقونات والتراخيص والمستندات
-الأصلية؛ ولا يُضمَّن backend الخاص بـ GPU.
-
-مستودع Fedora COPR منشور لـ Fedora 43 و44 و45. مصدر Ubuntu PPA لـ noble
-مرفوع إلى `ppa:shadow-x78/ppa` وبناء Launchpad نجح والحزمة في انتظار النشر؛
-وخطوات التغليف في [docs/PACKAGING.md](docs/PACKAGING.md).
+مستودع Fedora COPR منشور لـ Fedora 43 و44 و45. بناء Ubuntu PPA مكتمل،
+وينشره Launchpad على دفعات. خطوات التغليف في
+[docs/PACKAGING.md](docs/PACKAGING.md).
 
 **من المصدر:**
 

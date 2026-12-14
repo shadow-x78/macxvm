@@ -128,25 +128,16 @@ sudo dnf copr enable shadow-x78/macxvm -y
 sudo dnf install macxvm
 ```
 
-**Fedora, RHEL, openSUSE (RPM):**
+**Ubuntu / Debian / Linux Mint (PPA):**
 
 ```bash
-sudo dnf install ./macxvm_x86_64.rpm
+sudo add-apt-repository ppa:shadow-x78/ppa -y
+sudo apt update
+sudo apt install macxvm
 ```
 
-**Ubuntu, Debian, Linux Mint (DEB):**
-
-```bash
-sudo apt install ./macxvm_amd64.deb
-```
-
-Download both from [GitHub Releases](https://github.com/shadow-x78/macxvm/releases).
-The package installs the binaries, desktop entry, icons, licenses and native
-documents; the GPU backend is not bundled.
-
-Fedora COPR is live for Fedora 43, 44 and 45. The Ubuntu PPA source for noble
-is uploaded to `ppa:shadow-x78/ppa`; the Launchpad build succeeded and the
-package is awaiting publication. Packaging steps are in
+Fedora COPR is live for Fedora 43, 44 and 45. The Ubuntu PPA build is
+complete; Launchpad publishes it in batches. Packaging steps are in
 [docs/PACKAGING.md](docs/PACKAGING.md).
 
 **From source:**
