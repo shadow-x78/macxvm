@@ -8,7 +8,7 @@
 
 macOS apps, native on Linux.
 
-[![Version](https://img.shields.io/badge/version-1.2.3-007AFF?style=for-the-badge&logo=semver)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.2.4-007AFF?style=for-the-badge&logo=semver)](CHANGELOG.md)
 [![License](https://img.shields.io/badge/license-Apache--2.0-1D1D1F?style=for-the-badge)](LICENSE)
 ![Rust](https://img.shields.io/badge/rust-1.85%2B-76B900?style=for-the-badge&logo=rust)
 ![Platform](https://img.shields.io/badge/platform-Linux%20x86__64-5E5CE6?style=for-the-badge&logo=linux)
@@ -124,13 +124,13 @@ type, GPU, Vulkan version and every missing prerequisite.
 **Fedora, RHEL, openSUSE (RPM):**
 
 ```bash
-sudo dnf install ./macxvm-1.2.3-1.x86_64.rpm
+sudo dnf install ./macxvm-1.2.4-1.x86_64.rpm
 ```
 
 **Ubuntu, Debian, Linux Mint (DEB):**
 
 ```bash
-sudo apt install ./macxvm_1.2.3_amd64.deb
+sudo apt install ./macxvm_1.2.4_amd64.deb
 ```
 
 Download both from [GitHub Releases](https://github.com/shadow-x78/macxvm/releases).
@@ -296,7 +296,7 @@ disks are not convertible to the reims-vgpu runtime.
 3. Add a `CHANGELOG.md` entry.
 4. Commit as `macxvm | <type>: <description>` and open a pull request against
    `main`. The version prefix is reserved for release commits:
-   `macxvm | v1.2.3 | release: ...`.
+   `macxvm | v1.2.4 | release: ...`.
 
 Read the [Contributing Guidelines](CONTRIBUTING.md) and the
 [Code of Conduct](CODE_OF_CONDUCT.md). Report problems through

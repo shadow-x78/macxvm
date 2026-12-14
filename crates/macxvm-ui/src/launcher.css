@@ -101,8 +101,9 @@ button.nav-button {
 }
 
 .nav-button:hover { background-color: @HOVER@; }
-.nav-selected { background-color: @SELECTED@; }
-.nav-selected .nav-label, .nav-selected .nav-icon { color: @ACCENT@; }
+button.nav-selected { background-color: @SELECTED@; }
+button.nav-selected .nav-label, button.nav-selected .nav-icon { color: @ACCENT@; }
+button.nav-selected:hover { background-color: @SELECTED@; }
 .nav-label { font-size: 13px; color: @TEXT@; }
 .nav-icon { color: @TEXT2@; }
 
@@ -269,4 +270,46 @@ button.quick {
   font-family: "Noto Sans Mono", monospace;
   font-size: 10px;
   color: @TEXT3@;
+}
+
+.settings-section {
+  font-size: 11px;
+  font-weight: 600;
+  color: @TEXT3@;
+  margin-top: 4px;
+}
+
+.field {
+  background-image: none;
+  background-color: @RAISED@;
+  border: 1px solid @BORDER@;
+  border-radius: 8px;
+  padding: 4px 10px;
+  min-height: 32px;
+  color: @TEXT@;
+  font-size: 12px;
+}
+
+.field text { color: @TEXT@; }
+
+combobox.combo button {
+  background-image: none;
+  background-color: @RAISED@;
+  border: 1px solid @BORDER@;
+  border-radius: 8px;
+  padding: 3px 10px;
+  min-height: 32px;
+  color: @TEXT@;
+  font-size: 12px;
+  box-shadow: none;
+}
+
+.storage-path {
+  font-size: 12px;
+  color: @TEXT2@;
+}
+
+.settings-footer {
+  border-top: 1px solid @DIVIDER@;
+  padding-top: 12px;
 }

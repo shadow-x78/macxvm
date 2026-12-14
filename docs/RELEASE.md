@@ -65,6 +65,6 @@ changelog section as notes. Do not push if the gate has not passed.
 
 ## Current
 
-The workspace is `1.2.3` and `v1.2.3` is the current software release. The
+The workspace is `1.2.4` and `v1.2.4` is the current software release. The
 hardware acceptance report on the reference NVIDIA host remains the gate for
 claiming hardware support, not for publishing the software artifacts.

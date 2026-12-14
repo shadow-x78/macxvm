@@ -20,6 +20,8 @@ pub struct UserSettings {
     pub idle_stop_after: u64,
     pub start_at_login: bool,
     pub super_is_command: bool,
+    #[serde(default)]
+    pub shared_folder: Option<String>,
 }
 
 impl Default for UserSettings {
@@ -32,6 +34,7 @@ impl Default for UserSettings {
             idle_stop_after: 900,
             start_at_login: false,
             super_is_command: true,
+            shared_folder: None,
         }
     }
 }

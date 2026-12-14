@@ -5,6 +5,19 @@ Go/AMD-VFIO history is in [docs/legacy-go/CHANGELOG.md](docs/legacy-go/CHANGELOG
 
 ## [Unreleased]
 
+## [1.2.4] - 2026-12-14
+
+### Added
+
+- The Settings window now follows the supplied design: full launcher chrome,
+  General, Timing, Input and Storage sections, switches, fields, modifier picker,
+  Change/Reveal actions, saved state and Cancel/Apply footer.
+
+### Fixed
+
+- The launcher and settings windows follow the GNOME color scheme at runtime;
+  the CSS tokens and all three marks switch between light and dark.
+
 ## [1.2.3] - 2026-12-14
 
 ### Fixed

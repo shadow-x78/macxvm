@@ -52,6 +52,7 @@ struct Snapshot {
     resolution: Option<String>,
     apps: Vec<App>,
     icons_dir: PathBuf,
+    shared_dir: PathBuf,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -94,6 +95,7 @@ fn build_window(app: &Application, vm: &str) {
     let marks: Rc<RefCell<Vec<(Image, i32)>>> = Rc::new(RefCell::new(Vec::new()));
 
     let snapshot = Rc::new(RefCell::new(load_snapshot(vm)));
+    let shared_state = snapshot.clone();
     let mode = Rc::new(Cell::new(Mode::Launcher));
     let filter = Rc::new(Cell::new(FilterKind::All));
     let query = Rc::new(RefCell::new(String::new()));
@@ -649,11 +651,14 @@ fn build_window(app: &Application, vm: &str) {
             ]);
         });
     }
-    shared.connect_clicked(move |_| {
-        let dir = home_dir().join("MacXVM/shared");
-        let _ = std::fs::create_dir_all(&dir);
-        spawn_program("xdg-open", vec![dir.display().to_string()]);
-    });
+    {
+        let state = shared_state;
+        shared.connect_clicked(move |_| {
+            let dir = state.borrow().shared_dir.clone();
+            let _ = std::fs::create_dir_all(&dir);
+            spawn_program("xdg-open", vec![dir.display().to_string()]);
+        });
+    }
     {
         let vm = vm.to_string();
         audio.connect_clicked(move |_| {
@@ -687,37 +692,14 @@ fn build_window(app: &Application, vm: &str) {
         });
     }
 
-    if let Some(settings) = gtk4::Settings::default() {
-        let provider = provider.clone();
-        let marks = marks.clone();
-        let current = Rc::new(Cell::new(dark));
-        let update: Rc<dyn Fn()> = Rc::new(move || {
-            let next = prefer_dark();
-            if next == current.get() {
-                return;
-            }
-            current.set(next);
-            if let Some(provider) = &provider {
-                provider.load_from_data(&css(next));
-            }
-            for (image, size) in marks.borrow().iter() {
-                apply_mark(image, *size, next);
-            }
-        });
-        let handler = update.clone();
-        settings.connect_notify_local(Some("gtk-theme-name"), move |_, _| handler());
-        let handler = update.clone();
-        settings.connect_notify_local(Some("gtk-application-prefer-dark-theme"), move |_, _| {
-            handler()
-        });
-    }
+    watch_theme(provider.clone(), marks.clone(), Rc::new(Cell::new(dark)));
 
     window.set_titlebar(Some(&header));
     window.set_child(Some(&body));
     window.present();
 }
 
-fn install_css(dark: bool) -> Option<gtk4::CssProvider> {
+pub(crate) fn install_css(dark: bool) -> Option<gtk4::CssProvider> {
     let display = gdk::Display::default()?;
     let provider = gtk4::CssProvider::new();
     provider.load_from_data(&css(dark));
@@ -729,7 +711,39 @@ fn install_css(dark: bool) -> Option<gtk4::CssProvider> {
     Some(provider)
 }
 
-fn css(dark: bool) -> String {
+pub(crate) fn watch_theme(
+    provider: Option<gtk4::CssProvider>,
+    marks: Rc<RefCell<Vec<(Image, i32)>>>,
+    current: Rc<Cell<bool>>,
+) {
+    let update: Rc<dyn Fn()> = Rc::new(move || {
+        let next = prefer_dark();
+        if next == current.get() {
+            return;
+        }
+        current.set(next);
+        if let Some(provider) = &provider {
+            provider.load_from_data(&css(next));
+        }
+        for (image, size) in marks.borrow().iter() {
+            apply_mark(image, *size, next);
+        }
+    });
+    if let Some(settings) = gtk4::Settings::default() {
+        let handler = update.clone();
+        settings.connect_notify_local(Some("gtk-theme-name"), move |_, _| handler());
+        let handler = update.clone();
+        settings.connect_notify_local(Some("gtk-application-prefer-dark-theme"), move |_, _| {
+            handler()
+        });
+    }
+    if let Some(settings) = gnome_interface_settings() {
+        let handler = update.clone();
+        settings.connect_changed(Some("color-scheme"), move |_, _| handler());
+    }
+}
+
+pub(crate) fn css(dark: bool) -> String {
     let (bg, surface, raised, hover, sidebar, selected, border, divider, text, text2, text3) =
         if dark {
             (
@@ -773,7 +787,17 @@ fn css(dark: bool) -> String {
         .replace("@STATUSBAR@", statusbar)
 }
 
-fn prefer_dark() -> bool {
+fn gnome_interface_settings() -> Option<gtk4::gio::Settings> {
+    let source = gtk4::gio::SettingsSchemaSource::default()?;
+    let schema = source.lookup("org.gnome.desktop.interface", true)?;
+    Some(gtk4::gio::Settings::new_full(
+        &schema,
+        None::<&gtk4::gio::SettingsBackend>,
+        None,
+    ))
+}
+
+pub(crate) fn prefer_dark() -> bool {
     if std::env::var_os("GTK_THEME").is_some_and(|theme| {
         theme
             .to_string_lossy()
@@ -781,6 +805,13 @@ fn prefer_dark() -> bool {
             .contains("dark")
     }) {
         return true;
+    }
+    if let Some(settings) = gnome_interface_settings() {
+        match settings.string("color-scheme").as_str() {
+            "prefer-dark" => return true,
+            "prefer-light" => return false,
+            _ => {}
+        }
     }
     gtk4::Settings::default()
         .map(|settings| {
@@ -815,6 +846,7 @@ fn load_snapshot(vm: &str) -> Snapshot {
         .map(|paths| load_apps(paths, vm))
         .unwrap_or_default();
     let icons_dir = paths.as_ref().map(Paths::icons_dir).unwrap_or_default();
+    let shared_dir = settings_shared_dir(vm).unwrap_or_else(|| home_dir().join("MacXVM/shared"));
     Snapshot {
         vm: vm.to_string(),
         running,
@@ -825,6 +857,7 @@ fn load_snapshot(vm: &str) -> Snapshot {
         resolution,
         apps,
         icons_dir,
+        shared_dir,
     }
 }
 
@@ -925,7 +958,7 @@ fn resource_chips(snapshot: &Snapshot) -> Vec<String> {
     if let Some(resolution) = &snapshot.resolution {
         chips.push(resolution.clone());
     }
-    chips.push("~/MacXVM shared".into());
+    chips.push(format!("{} shared", display_path(&snapshot.shared_dir)));
     chips
 }
 
@@ -1151,7 +1184,11 @@ fn texture_from_bytes(bytes: &'static [u8]) -> Option<gdk::Texture> {
     gdk::Texture::from_bytes(&glib::Bytes::from_static(bytes)).ok()
 }
 
-fn machine_card(vm: &str, dark: bool, marks: &Rc<RefCell<Vec<(Image, i32)>>>) -> (UiBox, UiBox) {
+pub(crate) fn machine_card(
+    vm: &str,
+    dark: bool,
+    marks: &Rc<RefCell<Vec<(Image, i32)>>>,
+) -> (UiBox, UiBox) {
     let card = UiBox::new(Orientation::Horizontal, 10);
     card.add_css_class("machine-card");
     card.append(&mark(24, dark, marks));
@@ -1167,7 +1204,7 @@ fn machine_card(vm: &str, dark: bool, marks: &Rc<RefCell<Vec<(Image, i32)>>>) ->
     (card, dot_holder)
 }
 
-fn nav_button(icon: &str, text: &str) -> Button {
+pub(crate) fn nav_button(icon: &str, text: &str) -> Button {
     let button = Button::new();
     button.add_css_class("nav-button");
     let row = UiBox::new(Orientation::Horizontal, 10);
@@ -1205,21 +1242,21 @@ fn quick_button(icon: &str, title: &str, subtitle: &str) -> Button {
     button
 }
 
-fn window_control(icon: &str) -> Button {
+pub(crate) fn window_control(icon: &str) -> Button {
     let button = Button::from_icon_name(icon);
     button.add_css_class("window-control");
     button.set_size_request(24, 24);
     button
 }
 
-fn label(text: &str, class: &str) -> Label {
+pub(crate) fn label(text: &str, class: &str) -> Label {
     let label = Label::new(Some(text));
     label.add_css_class(class);
     label.set_xalign(0.0);
     label
 }
 
-fn dot(class: &str) -> UiBox {
+pub(crate) fn dot(class: &str) -> UiBox {
     let dot = UiBox::new(Orientation::Vertical, 0);
     dot.add_css_class("dot");
     dot.add_css_class(class);
@@ -1228,7 +1265,7 @@ fn dot(class: &str) -> UiBox {
     dot
 }
 
-fn set_dot(dot: &UiBox, ok: bool) {
+pub(crate) fn set_dot(dot: &UiBox, ok: bool) {
     if ok {
         dot.add_css_class("dot-success");
         dot.remove_css_class("dot-muted");
@@ -1243,28 +1280,43 @@ fn cli_path() -> PathBuf {
         .unwrap_or_else(|| PathBuf::from(macxvm_backend::CLI_BINARY))
 }
 
-fn spawn_cli(args: Vec<String>) {
+pub(crate) fn spawn_cli(args: Vec<String>) {
     let _ = Command::new(cli_path()).args(args).spawn();
 }
 
-fn spawn_program(program: &str, args: Vec<String>) {
+pub(crate) fn spawn_program(program: &str, args: Vec<String>) {
     let _ = Command::new(program).args(args).spawn();
 }
 
-fn home_dir() -> PathBuf {
+pub(crate) fn settings_shared_dir(vm: &str) -> Option<PathBuf> {
+    let paths = Paths::discover().ok()?;
+    let settings = SettingsStore::for_paths(&paths).load();
+    let _ = vm;
+    settings.shared_folder.map(PathBuf::from)
+}
+
+pub(crate) fn display_path(path: &Path) -> String {
+    let home = home_dir();
+    match path.strip_prefix(&home) {
+        Ok(relative) => format!("~/{}", relative.display()),
+        Err(_) => path.display().to_string(),
+    }
+}
+
+pub(crate) fn home_dir() -> PathBuf {
     std::env::var_os("HOME")
         .map(PathBuf::from)
         .unwrap_or_default()
 }
 
-fn mark(size: i32, dark: bool, marks: &Rc<RefCell<Vec<(Image, i32)>>>) -> Image {
+pub(crate) fn mark(size: i32, dark: bool, marks: &Rc<RefCell<Vec<(Image, i32)>>>) -> Image {
     let image = Image::new();
     apply_mark(&image, size, dark);
     marks.borrow_mut().push((image.clone(), size));
     image
 }
 
-fn apply_mark(image: &Image, size: i32, dark: bool) {
+pub(crate) fn apply_mark(image: &Image, size: i32, dark: bool) {
     let bytes = if dark { MARK_DARK } else { MARK_LIGHT };
     if let Some(texture) = texture_from_bytes(bytes) {
         image.set_paintable(Some(&texture));
